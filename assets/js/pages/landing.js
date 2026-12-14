@@ -9,6 +9,57 @@
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------------------------------------------------------
+     Colour theme switcher
+     --------------------------------------------------------- */
+
+  function setupPalette() {
+    const toggle = document.querySelector("[data-palette-toggle]");
+    if (!toggle) return;
+
+    const root = document.documentElement;
+    const order = ["aurora", "ocean", "ember"];
+    const labels = { aurora: "Aurora", ocean: "Ocean", ember: "Ember" };
+    const name = toggle.querySelector("[data-palette-name]");
+    const status = document.querySelector("[data-palette-status]");
+
+    const current = () =>
+      order.includes(root.dataset.palette) ? root.dataset.palette : "aurora";
+
+    const apply = (palette, announce) => {
+      root.dataset.palette = palette;
+      const label = labels[palette];
+      const next = labels[order[(order.indexOf(palette) + 1) % order.length]];
+
+      if (name) name.textContent = label;
+      toggle.setAttribute(
+        "aria-label",
+        `Change colour theme. Current: ${label}. Next: ${next}.`
+      );
+      toggle.title = `Colour theme: ${label} — click for ${next}`;
+
+      if (announce && status) {
+        status.textContent = `${label} colour theme applied.`;
+      }
+
+      try {
+        localStorage.setItem("scrapuncle.palette", palette);
+      } catch (error) {
+        /* Storage is optional; the active palette still applies for this visit. */
+      }
+    };
+
+    apply(current(), false);
+
+    toggle.addEventListener("click", () => {
+      const next = order[(order.indexOf(current()) + 1) % order.length];
+      apply(next, true);
+    });
+
+    // The control only appears once it can actually switch palettes.
+    toggle.classList.add("is-ready");
+  }
+
+  /* ---------------------------------------------------------
      Header: scroll state + mobile navigation
      --------------------------------------------------------- */
 
@@ -405,6 +456,7 @@
      --------------------------------------------------------- */
 
   function init() {
+    setupPalette();
     setupHeader();
     setupScrollSpy();
     setupWorkflow();
