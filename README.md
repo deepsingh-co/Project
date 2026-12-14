@@ -81,9 +81,9 @@ The project follows a **static, no-build production layout**: a single entry poi
 
 ```text
 Project/
-├── index.html                          # Entry point — role selection
+├── index.html                          # Marketing landing page (entry point)
 ├── pages/
-│   ├── landing.html                    # Marketing landing page
+│   ├── role-selection.html             # Choose Customer / Vendor
 │   ├── about.html                      # About page
 │   ├── contact.html                    # Contact page
 │   ├── customer/
@@ -131,7 +131,8 @@ Project/
 ```
 
 ### Conventions
-- **`index.html`** is the only page at the repository root; all other pages live in `pages/`.
+- **`index.html`** is the marketing landing page and the only file at the repository root; all other pages live in `pages/`.
+- **`pages/role-selection.html`** is the gateway into the customer and vendor journeys.
 - **`pages/`** is organised by role (`customer/`, `vendor/`) so URLs match the user journey.
 - **CSS and JS are page-scoped** and mirror page names (`schedule-pickup.html` → `schedule-pickup.css` + `schedule-pickup.js`).
 - Shared assets live under **`assets/`** (`css/`, `js/`, `images/`).
@@ -185,19 +186,21 @@ The live tracking page uses OpenStreetMap tiles and needs **no API key**.
 ## 🔄 App Flow
 
 ```text
-index.html  (choose role)
+index.html  (marketing landing page)
 │
-├── pages/customer/auth.html
-│     └── pages/customer/scrap-selection.html
-│           └── pages/customer/schedule-pickup.html
-│                 └── pages/customer/order-confirmation.html
-│                       └── pages/customer/tracking.html
+├── pages/role-selection.html  (choose role)
+│     │
+│     ├── pages/customer/auth.html
+│     │     └── pages/customer/scrap-selection.html
+│     │           └── pages/customer/schedule-pickup.html
+│     │                 └── pages/customer/order-confirmation.html
+│     │                       └── pages/customer/tracking.html
+│     │
+│     └── pages/vendor/auth.html
+│           └── pages/vendor/dashboard.html
+│                 └── pages/vendor/payment.html      (standalone payment demo)
 │
-└── pages/vendor/auth.html
-      └── pages/vendor/dashboard.html
-            └── pages/vendor/payment.html      (standalone payment demo)
-
-pages/landing.html  ──►  pages/about.html / pages/contact.html
+└── pages/about.html / pages/contact.html
 ```
 
 ### Data passed between pages (`localStorage`)

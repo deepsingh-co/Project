@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scrap Uncle - Choose Role</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/pages/role-selection.css" />
+</head>
+<body>
+  <!-- Sticky Navbar -->
+<nav class="navbar">
+  <div class="nav-left">
+    <h2>♻ Scrap <span>Uncle</span></h2>
+  </div>
+  <div class="nav-right">
+    <a href="../index.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+</nav>
+
+  <div class="role-container">
+    <div class="brand-header">
+      <h1>♻ Scrap <span>Uncle</span></h1>
+      <p>Select your role to continue</p>
+    </div>
+
+    <div class="role-cards">
+      <div class="role-card" onclick="selectRole('customer')">
+        <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="Customer" />
+        <h3>Customer</h3>
+      </div>
+      <div class="role-card" onclick="selectRole('vendor')">
+        <img src="https://cdn-icons-png.flaticon.com/512/4322/4322991.png" alt="Vendor" />
+        <h3>Vendor</h3>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/pages/role-selection.js"></script>
+</body>
+</html>
