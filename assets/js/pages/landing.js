@@ -13,36 +13,71 @@
      --------------------------------------------------------- */
 
   function setupPalette() {
+    const picker = document.querySelector("[data-palette-picker]");
     const toggle = document.querySelector("[data-palette-toggle]");
-    if (!toggle) return;
+    const menu = document.querySelector("[data-palette-menu]");
+    if (!picker || !toggle || !menu) return;
 
     const root = document.documentElement;
-    const order = ["cobalt", "forest", "slate"];
-    const labels = { cobalt: "Cobalt", forest: "Forest", slate: "Slate" };
+    const options = Array.from(menu.querySelectorAll("[data-palette-option]"));
+    if (!options.length) return;
+
+    const order = options.map((option) => option.dataset.paletteOption);
+    const labels = new Map(
+      options.map((option) => [
+        option.dataset.paletteOption,
+        option.querySelector(".theme-option-label")?.textContent.trim() ||
+          option.dataset.paletteOption,
+      ])
+    );
     const name = toggle.querySelector("[data-palette-name]");
     const status = document.querySelector("[data-palette-status]");
+    let isOpen = false;
 
     const current = () =>
-      order.includes(root.dataset.palette) ? root.dataset.palette : "cobalt";
+      order.includes(root.dataset.palette) ? root.dataset.palette : order[0];
+
+    const selectedOption = () =>
+      options.find((option) => option.dataset.paletteOption === current()) || options[0];
+
+    const closeMenu = (returnFocus) => {
+      isOpen = false;
+      toggle.setAttribute("aria-expanded", "false");
+      picker.classList.remove("is-open");
+      menu.hidden = true;
+      if (returnFocus) toggle.focus();
+    };
+
+    const openMenu = () => {
+      if (isOpen) return;
+      isOpen = true;
+      toggle.setAttribute("aria-expanded", "true");
+      picker.classList.add("is-open");
+      menu.hidden = false;
+      selectedOption().focus();
+      document.dispatchEvent(new CustomEvent("scrapuncle:close-nav"));
+    };
 
     const apply = (palette, announce) => {
-      root.dataset.palette = palette;
-      const label = labels[palette];
-      const next = labels[order[(order.indexOf(palette) + 1) % order.length]];
+      const next = order.includes(palette) ? palette : order[0];
+      root.dataset.palette = next;
 
-      if (name) name.textContent = label;
-      toggle.setAttribute(
-        "aria-label",
-        `Change colour theme. Current: ${label}. Next: ${next}.`
-      );
-      toggle.title = `Colour theme: ${label} — click for ${next}`;
+      if (name) name.textContent = labels.get(next);
+      toggle.setAttribute("aria-label", `Colour theme: ${labels.get(next)}. Choose a theme.`);
+      toggle.title = `Colour theme: ${labels.get(next)}`;
+
+      options.forEach((option) => {
+        const selected = option.dataset.paletteOption === next;
+        option.setAttribute("aria-checked", String(selected));
+        option.tabIndex = selected ? 0 : -1;
+      });
 
       if (announce && status) {
-        status.textContent = `${label} colour theme applied.`;
+        status.textContent = `${labels.get(next)} colour theme applied.`;
       }
 
       try {
-        localStorage.setItem("scrapuncle.palette", palette);
+        localStorage.setItem("scrapuncle.palette", next);
       } catch (error) {
         /* Storage is optional; the active palette still applies for this visit. */
       }
@@ -51,12 +86,65 @@
     apply(current(), false);
 
     toggle.addEventListener("click", () => {
-      const next = order[(order.indexOf(current()) + 1) % order.length];
-      apply(next, true);
+      if (isOpen) closeMenu(false);
+      else openMenu();
+    });
+
+    toggle.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        openMenu();
+      }
+    });
+
+    menu.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-palette-option]");
+      if (!option) return;
+      apply(option.dataset.paletteOption, true);
+      closeMenu(true);
+    });
+
+    menu.addEventListener("keydown", (event) => {
+      const index = options.indexOf(document.activeElement);
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const delta = event.key === "ArrowDown" ? 1 : -1;
+        const start = index === -1 ? 0 : index;
+        options[(start + delta + options.length) % options.length].focus();
+        return;
+      }
+
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        options[event.key === "Home" ? 0 : options.length - 1].focus();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        // Close the popover and let Tab continue from the trigger.
+        closeMenu(false);
+        toggle.focus();
+      }
+    });
+
+    picker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (isOpen && !picker.contains(event.target)) closeMenu(false);
+    });
+
+    document.addEventListener("scrapuncle:close-palette", () => {
+      if (isOpen) closeMenu(false);
     });
 
     // The control only appears once it can actually switch palettes.
-    toggle.classList.add("is-ready");
+    picker.classList.add("is-ready");
   }
 
   /* ---------------------------------------------------------
@@ -80,6 +168,7 @@
       toggle.setAttribute("aria-expanded", String(open));
       nav.classList.toggle("is-open", open);
       document.body.classList.toggle("nav-open", open);
+      if (open) document.dispatchEvent(new CustomEvent("scrapuncle:close-palette"));
     };
 
     toggle.addEventListener("click", () => {
@@ -89,6 +178,8 @@
     nav.addEventListener("click", (event) => {
       if (event.target.closest("a")) setOpen(false);
     });
+
+    document.addEventListener("scrapuncle:close-nav", () => setOpen(false));
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") setOpen(false);

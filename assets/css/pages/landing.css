@@ -1,6 +1,6 @@
 /* =========================================================
    Scrap Uncle — Landing page
-   Restrained navy surfaces with Cobalt / Forest / Slate accents
+   Restrained navy surfaces with seven accent palettes
    ========================================================= */
 
 :root {
@@ -40,6 +40,26 @@
   --step-time: 7s;
 }
 
+html[data-palette="teal"] {
+  --accent: #0e7490;
+  --accent-bright: #22d3ee;
+  --accent-deep: #155e75;
+  --accent-highlight: #a5f3fc;
+  --accent-tint: #cffafe;
+  --accent-tint-strong: #ecfeff;
+  --accent-2: #2563eb;
+  --accent-2-bright: #60a5fa;
+  --accent-2-dark: #1e40af;
+  --accent-2-highlight: #93c5fd;
+  --accent-2-mid: #3b82f6;
+  --accent-2-tint: #dbeafe;
+  --accent-2-tint-strong: #eff6ff;
+  --accent-rgb: 14, 116, 144;
+  --accent-deep-rgb: 21, 94, 117;
+  --accent-2-rgb: 37, 99, 235;
+  --accent-2-deep-rgb: 30, 64, 175;
+}
+
 html[data-palette="forest"] {
   --accent: #047857;
   --accent-bright: #34d399;
@@ -58,6 +78,66 @@ html[data-palette="forest"] {
   --accent-deep-rgb: 6, 95, 70;
   --accent-2-rgb: 15, 118, 110;
   --accent-2-deep-rgb: 17, 94, 89;
+}
+
+html[data-palette="olive"] {
+  --accent: #4d7c0f;
+  --accent-bright: #84cc16;
+  --accent-deep: #365314;
+  --accent-highlight: #d9f99d;
+  --accent-tint: #ecfccb;
+  --accent-tint-strong: #f7fee7;
+  --accent-2: #0f766e;
+  --accent-2-bright: #2dd4bf;
+  --accent-2-dark: #134e4a;
+  --accent-2-highlight: #99f6e4;
+  --accent-2-mid: #14b8a6;
+  --accent-2-tint: #ccfbf1;
+  --accent-2-tint-strong: #f0fdfa;
+  --accent-rgb: 77, 124, 15;
+  --accent-deep-rgb: 54, 83, 20;
+  --accent-2-rgb: 15, 118, 110;
+  --accent-2-deep-rgb: 17, 94, 89;
+}
+
+html[data-palette="copper"] {
+  --accent: #b45309;
+  --accent-bright: #f59e0b;
+  --accent-deep: #92400e;
+  --accent-highlight: #fcd34d;
+  --accent-tint: #fef3c7;
+  --accent-tint-strong: #fffbeb;
+  --accent-2: #9a3412;
+  --accent-2-bright: #fb923c;
+  --accent-2-dark: #7c2d12;
+  --accent-2-highlight: #fdba74;
+  --accent-2-mid: #f97316;
+  --accent-2-tint: #ffedd5;
+  --accent-2-tint-strong: #fff7ed;
+  --accent-rgb: 180, 83, 9;
+  --accent-deep-rgb: 146, 64, 14;
+  --accent-2-rgb: 154, 52, 18;
+  --accent-2-deep-rgb: 124, 45, 18;
+}
+
+html[data-palette="burgundy"] {
+  --accent: #9f1239;
+  --accent-bright: #fb7185;
+  --accent-deep: #881337;
+  --accent-highlight: #fecdd3;
+  --accent-tint: #ffe4e6;
+  --accent-tint-strong: #fff1f2;
+  --accent-2: #9a3412;
+  --accent-2-bright: #fb923c;
+  --accent-2-dark: #7c2d12;
+  --accent-2-highlight: #fdba74;
+  --accent-2-mid: #f97316;
+  --accent-2-tint: #ffedd5;
+  --accent-2-tint-strong: #fff7ed;
+  --accent-rgb: 159, 18, 57;
+  --accent-deep-rgb: 136, 19, 55;
+  --accent-2-rgb: 154, 52, 18;
+  --accent-2-deep-rgb: 124, 45, 18;
 }
 
 html[data-palette="slate"] {
@@ -450,8 +530,18 @@ img, svg {
   gap: 10px;
 }
 
-.theme-toggle {
+.theme-picker {
+  position: relative;
   display: none;
+  align-items: center;
+}
+
+.theme-picker.is-ready {
+  display: inline-flex;
+}
+
+.theme-toggle {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -465,11 +555,8 @@ img, svg {
   transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.theme-toggle.is-ready {
-  display: inline-flex;
-}
-
-.theme-toggle:hover {
+.theme-toggle:hover,
+.theme-picker.is-open .theme-toggle {
   color: var(--text-strong);
   border-color: var(--line-strong);
   background: rgba(255, 255, 255, 0.055);
@@ -486,12 +573,108 @@ img, svg {
   transition: color 0.25s ease;
 }
 
+.theme-toggle .theme-toggle-chevron {
+  width: 11px;
+  height: 11px;
+  margin-left: -1px;
+  color: currentColor;
+  opacity: 0.55;
+  transition: transform 0.2s ease;
+}
+
+.theme-picker.is-open .theme-toggle-chevron {
+  transform: rotate(180deg);
+}
+
 .theme-toggle-name {
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
   white-space: nowrap;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 120;
+  width: 216px;
+  padding: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: #0a1424;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.theme-menu[hidden] {
+  display: none;
+}
+
+.theme-menu:not([hidden]) {
+  animation: themeMenuIn 0.16s ease;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-option:hover,
+.theme-option:focus-visible {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.theme-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.theme-option[aria-checked="true"] {
+  color: var(--text-strong);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+
+.theme-option-swatch {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sw-a) 0 50%, var(--sw-b) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.theme-option[data-palette-option="cobalt"] { --sw-a: #2563eb; --sw-b: #0f766e; }
+.theme-option[data-palette-option="teal"] { --sw-a: #0e7490; --sw-b: #2563eb; }
+.theme-option[data-palette-option="forest"] { --sw-a: #047857; --sw-b: #14b8a6; }
+.theme-option[data-palette-option="olive"] { --sw-a: #4d7c0f; --sw-b: #0f766e; }
+.theme-option[data-palette-option="copper"] { --sw-a: #b45309; --sw-b: #9a3412; }
+.theme-option[data-palette-option="burgundy"] { --sw-a: #9f1239; --sw-b: #9a3412; }
+.theme-option[data-palette-option="slate"] { --sw-a: #475569; --sw-b: #0e7490; }
+
+.theme-option-check {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--accent-bright);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.theme-option[aria-checked="true"] .theme-option-check {
+  opacity: 1;
 }
 
 .sr-only {
@@ -2720,6 +2903,17 @@ img, svg {
    Keyframes
    ========================================================= */
 
+@keyframes themeMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
@@ -2771,7 +2965,8 @@ img, svg {
     padding: 0;
   }
 
-  .theme-toggle-name {
+  .theme-toggle-name,
+  .theme-toggle-chevron {
     display: none;
   }
 }

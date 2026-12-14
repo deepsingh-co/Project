@@ -29,7 +29,7 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 
 ### Customer
 - **Marketing landing page** with a live pickup-estimate card, an interactive four-step pickup workflow (click, keyboard, and timed autoplay), a platform overview, impact counters, and verified customer reviews. Motion is progressive enhancement: GSAP scroll effects layer on top of a fully usable static page, and the workflow pauses on hover/focus and respects reduced-motion preferences.
-- **Colour themes** — the landing header cycles between Cobalt, Forest, and Slate palettes, all built on a restrained navy, cobalt, and teal system. The selection recolours accents, borders, and charts across the landing page and is remembered in `localStorage`; inner pages keep their own styling.
+- **Colour themes** — the landing header opens a seven-swatch palette picker with Cobalt, Teal, Forest, Olive, Copper, Burgundy, and Slate options. Every choice is built on the same restrained navy surface system; selection recolours accents, borders, and charts across the landing page and is remembered in `localStorage`; inner pages keep their own styling.
 - **Role-based entry** — choose Customer or Vendor.
 - **Login / signup UI** with tab switching.
 - **Scrap selection** with per-kg pricing:
