@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="aurora">
+<html lang="en" data-palette="cobalt">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Scrap Uncle turns household scrap into instant value. Book a doorstep pickup, get a transparent estimate, and get paid on the spot by verified vendors." />
-  <meta name="theme-color" content="#071022" />
+  <meta name="theme-color" content="#0b1220" />
   <meta name="color-scheme" content="dark" />
   <script>
     (() => {
-      const palettes = ["aurora", "ocean", "ember"];
+      const palettes = ["cobalt", "forest", "slate"];
       try {
         const saved = localStorage.getItem("scrapuncle.palette");
         if (palettes.includes(saved)) document.documentElement.dataset.palette = saved;
@@ -77,7 +77,7 @@
         </a>
         <button class="theme-toggle" type="button" data-palette-toggle aria-label="Change colour theme" title="Change colour theme">
           <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>
-          <span class="theme-toggle-name" data-palette-name aria-hidden="true">Aurora</span>
+          <span class="theme-toggle-name" data-palette-name aria-hidden="true">Cobalt</span>
         </button>
         <span class="sr-only" data-palette-status aria-live="polite"></span>
         <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="primary-nav">
@@ -92,8 +92,8 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-bg" aria-hidden="true">
         <div class="hero-grid"></div>
-        <div class="hero-glow hero-glow--green"></div>
-        <div class="hero-glow hero-glow--indigo"></div>
+        <div class="hero-glow hero-glow--primary"></div>
+        <div class="hero-glow hero-glow--secondary"></div>
         <div class="hero-orbit hero-orbit--one"></div>
         <div class="hero-orbit hero-orbit--two"></div>
       </div>
@@ -103,8 +103,8 @@
           <p class="eyebrow"><span class="eyebrow-dot"></span> Doorstep pickup · Verified vendors · Instant payout</p>
 
           <h1 class="hero-title" id="hero-title">
-            Turn <span class="accent-green">waste</span><br>
-            into <span class="accent-indigo">wealth</span>.
+            Turn <span class="accent-soft">waste</span><br>
+            into <span class="accent-primary">wealth</span>.
           </h1>
 
           <p class="hero-sub">
@@ -201,12 +201,12 @@
           </div>
 
           <div class="float-card float-verified">
-            <span class="float-icon float-icon--green"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+            <span class="float-icon float-icon--primary"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
             <div><strong>Vendor verified</strong><span>ID &amp; police checked</span></div>
           </div>
 
           <div class="float-card float-payout">
-            <span class="float-icon float-icon--indigo"><svg class="icon" aria-hidden="true"><use href="#i-rupee"/></svg></span>
+            <span class="float-icon float-icon--secondary"><svg class="icon" aria-hidden="true"><use href="#i-rupee"/></svg></span>
             <div><strong>Instant payout</strong><span>₹176 to your UPI</span></div>
           </div>
         </div>
@@ -495,12 +495,12 @@
             <p>Background-checked vendors, rating checks, and insured pickups keep every exchange accountable.</p>
             <div class="vendor-list">
               <div class="vendor-line">
-                <span class="mini-avatar mini-avatar--green">AS</span>
+                <span class="mini-avatar mini-avatar--one">AS</span>
                 <span class="vendor-line-copy"><strong>Arjun Scrap Co.</strong><small>4.9 ★ · 320 pickups</small></span>
                 <span class="verified-tag"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Verified</span>
               </div>
               <div class="vendor-line">
-                <span class="mini-avatar mini-avatar--indigo">RV</span>
+                <span class="mini-avatar mini-avatar--two">RV</span>
                 <span class="vendor-line-copy"><strong>ReVive Traders</strong><small>4.8 ★ · 214 pickups</small></span>
                 <span class="verified-tag"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Verified</span>
               </div>
@@ -620,7 +620,7 @@
             </div>
             <p>"The vendor weighed everything in front of me and the payment hit my UPI before he left. It genuinely felt effortless."</p>
             <div class="review-person">
-              <span class="mini-avatar mini-avatar--green">AS</span>
+              <span class="mini-avatar mini-avatar--one">AS</span>
               <div><strong>Amit Sharma</strong><span>Homeowner · Mumbai</span></div>
             </div>
           </article>
@@ -636,7 +636,7 @@
             </div>
             <p>"I booked a slot during lunch and the pickup happened the same evening. The final amount was almost exactly the estimate."</p>
             <div class="review-person">
-              <span class="mini-avatar mini-avatar--indigo">PV</span>
+              <span class="mini-avatar mini-avatar--two">PV</span>
               <div><strong>Priya Verma</strong><span>Customer · Pune</span></div>
             </div>
           </article>
@@ -652,7 +652,7 @@
             </div>
             <p>"The leads are verified and the rates are fair. I know what I'm collecting before I start the van. That changes my whole day."</p>
             <div class="review-person">
-              <span class="mini-avatar mini-avatar--green">RK</span>
+              <span class="mini-avatar mini-avatar--one">RK</span>
               <div><strong>Rohit Kumar</strong><span>Vendor partner · Delhi</span></div>
             </div>
           </article>

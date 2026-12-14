@@ -17,13 +17,13 @@
     if (!toggle) return;
 
     const root = document.documentElement;
-    const order = ["aurora", "ocean", "ember"];
-    const labels = { aurora: "Aurora", ocean: "Ocean", ember: "Ember" };
+    const order = ["cobalt", "forest", "slate"];
+    const labels = { cobalt: "Cobalt", forest: "Forest", slate: "Slate" };
     const name = toggle.querySelector("[data-palette-name]");
     const status = document.querySelector("[data-palette-status]");
 
     const current = () =>
-      order.includes(root.dataset.palette) ? root.dataset.palette : "aurora";
+      order.includes(root.dataset.palette) ? root.dataset.palette : "cobalt";
 
     const apply = (palette, announce) => {
       root.dataset.palette = palette;
