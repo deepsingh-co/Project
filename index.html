@@ -2,149 +2,568 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Scrap Uncle turns household scrap into instant value. Book a doorstep pickup, get a transparent estimate, and get paid on the spot by verified vendors." />
+  <meta name="theme-color" content="#071022" />
+  <meta name="color-scheme" content="dark" />
   <title>Scrap Uncle — Turn Waste into Wealth</title>
 
-  <!-- Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/pages/landing.css" />
 
-  <!-- Styles -->
-  <link rel="stylesheet" href="assets/css/pages/landing.css">
-
-  <!-- GSAP CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" defer></script>
-
-  <!-- Main JS (deferred) -->
   <script src="assets/js/pages/landing.js" defer></script>
 </head>
 <body>
-  <!-- NAVBAR -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand" tabindex="0">
-        <div class="brand-mark">♻</div>
-        <div class="brand-text">Scrap <span>Uncle</span></div>
-      </div>
+  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 3 7.7 7 9 4-1.3 7-4.4 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M8 4c4.2 0 6.5 1.8 6.5 4.6S12.2 13.2 8 13.2H6l8.5 6.8"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 2.4 2.9 6 6.6 1-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6L2.5 9.4l6.6-1 2.9-6Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z"/><path d="M4 20C8 14 13 10 20 4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 8h14M7 8l-3 6a3 3 0 0 0 6 0L7 8Zm10 0-3 6a3 3 0 0 0 6 0l-3-6Z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"/><path d="M19 15l.8 1.8 1.8.7-1.8.8L19 21l-.8-1.7-1.8-.8 1.8-.7L19 15Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5v-7Z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9.5 5C6 6.4 4 9.2 4 12.8 4 16 5.8 18 8.3 18c2.1 0 3.7-1.5 3.7-3.5 0-1.9-1.3-3.3-3.2-3.3-.3 0-.6 0-.9.1.4-1.7 1.7-3 3.4-3.8L9.5 5Zm9 0C15 6.4 13 9.2 13 12.8c0 3.2 1.8 5.2 4.3 5.2 2.1 0 3.7-1.5 3.7-3.5 0-1.9-1.3-3.3-3.2-3.3-.3 0-.6 0-.9.1.4-1.7 1.7-3 3.4-3.8L18.5 5Z"/></symbol>
+  </svg>
 
-      <nav class="nav">
-        <a href="#process">Process</a>
-        <a href="#why">Why Us</a>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="Scrap Uncle home">
+        <span class="brand-mark" aria-hidden="true">♻</span>
+        <span class="brand-text">Scrap <span>Uncle</span></span>
+      </a>
+
+      <nav class="nav" id="primary-nav" aria-label="Primary">
+        <a href="#workflow">How it works</a>
+        <a href="#platform">Platform</a>
+        <a href="#impact">Impact</a>
         <a href="#reviews">Reviews</a>
-        <a href="#contact">Contact</a>
-        <a class="cta-link" href="pages/role-selection.html">Get Started</a>
+        <a class="nav-cta" href="pages/role-selection.html">
+          Get started
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
       </nav>
 
-      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <div class="header-actions">
+        <a class="cta-link" href="pages/role-selection.html">
+          Get started
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="primary-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- HERO / SLIDESHOW -->
-  <main>
-    <section class="hero-section">
-      <div class="hero-slideshow" aria-hidden="true">
-        <!-- slides are injected by JS for convenience -->
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-grid"></div>
+        <div class="hero-glow hero-glow--green"></div>
+        <div class="hero-glow hero-glow--indigo"></div>
+        <div class="hero-orbit hero-orbit--one"></div>
+        <div class="hero-orbit hero-orbit--two"></div>
       </div>
 
-      <div class="hero-overlay"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Doorstep pickup · Verified vendors · Instant payout</p>
 
-      <div class="container hero-content">
-        <div class="eyebrow">Trusted • Sustainable • Instant Payout</div>
-        <h1 class="hero-title">
-          Turning <span class="accent">Waste</span> into <span class="accent">Wealth</span>
-        </h1>
-        <p class="hero-sub">Sell scrap from your doorstep — customers earn instantly, vendors get quality supply, and cities get cleaner.</p>
+          <h1 class="hero-title" id="hero-title">
+            Turn <span class="accent-green">waste</span><br>
+            into <span class="accent-indigo">wealth</span>.
+          </h1>
 
-        <div class="hero-actions">
-          <a class="btn primary" href="pages/role-selection.html">Get Started</a>
-          <a class="btn ghost" href="#process">See How It Works</a>
+          <p class="hero-sub">
+            Sell paper, plastic, metal, and e-waste to verified vendors.
+            Get an honest estimate, pick a two-hour window, and get paid
+            before the van leaves your gate.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="pages/role-selection.html">
+              Book a free pickup
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#workflow">
+              <span class="play-dot"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+              See how it works
+            </a>
+          </div>
+
+          <div class="hero-proof">
+            <div class="avatar-stack" aria-hidden="true">
+              <span class="avatar avatar--one">AS</span>
+              <span class="avatar avatar--two">PV</span>
+              <span class="avatar avatar--three">RK</span>
+              <span class="avatar avatar--more">+2k</span>
+            </div>
+            <div class="proof-copy">
+              <div class="stars" aria-label="4.9 out of 5 stars">
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              </div>
+              <span>4.9/5 from 2,400+ neighbourhood reviews</span>
+            </div>
+          </div>
         </div>
 
-        <div class="hero-stats" aria-hidden="true">
-          <div><strong>12K+</strong><span>Pickups</span></div>
-          <div><strong>1.5K+ Tons</strong><span>Recycled</span></div>
-          <div><strong>4.9★</strong><span>Avg Rating</span></div>
+        <div class="hero-visual" aria-label="Preview of a live Scrap Uncle pickup">
+          <div class="visual-halo" aria-hidden="true"></div>
+
+          <div class="pickup-card" data-tilt-card>
+            <div class="pickup-top">
+              <span class="live-chip"><span class="live-dot"></span> Live pickup</span>
+              <span class="pickup-id">#SU-2841</span>
+              <span class="secure-chip"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Insured</span>
+            </div>
+
+            <div class="pickup-route">
+              <div class="route-track" aria-hidden="true">
+                <span class="route-stop route-stop--start"></span>
+                <span class="route-line"></span>
+                <span class="route-van"><svg class="icon"><use href="#i-truck"/></svg></span>
+                <span class="route-stop route-stop--end"></span>
+              </div>
+              <div class="route-meta">
+                <span>Your home</span>
+                <span class="route-eta">12 min away</span>
+                <span>Vendor hub</span>
+              </div>
+            </div>
+
+            <div class="vendor-card">
+              <span class="vendor-avatar">AS</span>
+              <div class="vendor-info">
+                <strong>Arjun Scrap Co.</strong>
+                <span><svg class="icon star-icon" aria-hidden="true"><use href="#i-star"/></svg> 4.9 · 320 pickups</span>
+              </div>
+              <span class="status-pill">On the way</span>
+            </div>
+
+            <div class="pickup-value">
+              <div>
+                <span class="value-label">Estimated payout</span>
+                <strong class="value-amount">₹176</strong>
+              </div>
+              <div class="value-bars" aria-hidden="true">
+                <i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:43%"></i>
+                <i style="--h:68%"></i><i style="--h:57%"></i><i style="--h:82%"></i><i style="--h:72%"></i>
+              </div>
+            </div>
+
+            <div class="pickup-tags">
+              <span>Paper 4.2 kg</span>
+              <span>Metal 2.1 kg</span>
+              <span>Plastic 6.1 kg</span>
+            </div>
+
+            <div class="pickup-footer">
+              <span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Payment on pickup</span>
+              <span class="upi-mark">UPI</span>
+            </div>
+          </div>
+
+          <div class="float-card float-verified">
+            <span class="float-icon float-icon--green"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+            <div><strong>Vendor verified</strong><span>ID &amp; police checked</span></div>
+          </div>
+
+          <div class="float-card float-payout">
+            <span class="float-icon float-icon--indigo"><svg class="icon" aria-hidden="true"><use href="#i-rupee"/></svg></span>
+            <div><strong>Instant payout</strong><span>₹176 to your UPI</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container hero-stats">
+        <div class="hero-stat">
+          <strong>12K+</strong>
+          <span>Pickups completed</span>
+        </div>
+        <div class="hero-stat">
+          <strong>149 t</strong>
+          <span>Kept out of landfill</span>
+        </div>
+        <div class="hero-stat">
+          <strong>24</strong>
+          <span>Cities served</span>
+        </div>
+        <div class="hero-stat">
+          <strong>4.9<span class="stat-star">★</span></strong>
+          <span>Average rating</span>
         </div>
       </div>
     </section>
 
-    <!-- PROCESS TIMELINE -->
-    <section id="process" class="section process-section">
-      <div class="container section-inner">
-        <h2 class="section-title">Our Process — Simple & Transparent</h2>
+    <!-- MATERIALS MARQUEE -->
+    <section class="materials-strip" aria-label="Materials we pick up">
+      <div class="marquee">
+        <div class="marquee-track">
+          <span>Paper &amp; cardboard</span><i></i>
+          <span>Plastic</span><i></i>
+          <span>Metal</span><i></i>
+          <span>E-waste</span><i></i>
+          <span>Old appliances</span><i></i>
+          <span>Glass</span><i></i>
+          <span>Paper &amp; cardboard</span><i></i>
+          <span>Plastic</span><i></i>
+          <span>Metal</span><i></i>
+          <span>E-waste</span><i></i>
+          <span>Old appliances</span><i></i>
+          <span>Glass</span><i></i>
+        </div>
+      </div>
+    </section>
 
-        <div class="timeline-wrap" aria-hidden="false">
-          <svg class="timeline-line" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-hidden="true">
-            <path class="timeline-path" d="M40 100 L960 100" stroke="none" fill="none"></path>
-          </svg>
+    <!-- WORKFLOW -->
+    <section id="workflow" class="section workflow-section" aria-labelledby="workflow-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <div>
+            <span class="section-eyebrow">The Scrap Uncle workflow</span>
+            <h2 id="workflow-title">Four steps. Zero friction.</h2>
+          </div>
+          <p class="section-lead">
+            A pickup flow designed around your day — transparent at every step,
+            from the first estimate to the final payout.
+          </p>
+        </div>
 
-          <div class="timeline-items">
-            <div class="timeline-item">
-              <div class="ti-icon"><img src="https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=60&auto=format&fit=crop" alt="Book pickup"></div>
-              <div class="ti-body">
-                <h3>Customer Books Pickup</h3>
-                <p>Choose items, enter weight or estimate, and select a convenient slot.</p>
+        <div class="workflow-shell" data-reveal>
+          <div class="workflow-steps" role="tablist" aria-label="How a Scrap Uncle pickup works" aria-orientation="vertical">
+            <button class="wf-step is-active" type="button" id="wf-tab-1" role="tab" aria-selected="true" aria-controls="wf-panel-1" data-step="0">
+              <span class="wf-step-num">01</span>
+              <span class="wf-step-copy">
+                <strong>Tell us what you're selling</strong>
+                <span>Choose materials, add weights, and see a live estimate.</span>
+              </span>
+              <span class="wf-step-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span>
+              <span class="wf-step-bar" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button class="wf-step" type="button" id="wf-tab-2" role="tab" aria-selected="false" aria-controls="wf-panel-2" data-step="1" tabindex="-1">
+              <span class="wf-step-num">02</span>
+              <span class="wf-step-copy">
+                <strong>Pick a slot that fits</strong>
+                <span>Choose a date, a two-hour window, and confirm your address.</span>
+              </span>
+              <span class="wf-step-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+              <span class="wf-step-bar" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button class="wf-step" type="button" id="wf-tab-3" role="tab" aria-selected="false" aria-controls="wf-panel-3" data-step="2" tabindex="-1">
+              <span class="wf-step-num">03</span>
+              <span class="wf-step-copy">
+                <strong>Weigh &amp; verify on the spot</strong>
+                <span>Your vendor weighs everything in front of you and locks the rate.</span>
+              </span>
+              <span class="wf-step-icon"><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg></span>
+              <span class="wf-step-bar" aria-hidden="true"><i></i></span>
+            </button>
+
+            <button class="wf-step" type="button" id="wf-tab-4" role="tab" aria-selected="false" aria-controls="wf-panel-4" data-step="3" tabindex="-1">
+              <span class="wf-step-num">04</span>
+              <span class="wf-step-copy">
+                <strong>Get paid instantly</strong>
+                <span>Money reaches your UPI or wallet before the vendor leaves.</span>
+              </span>
+              <span class="wf-step-icon"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+              <span class="wf-step-bar" aria-hidden="true"><i></i></span>
+            </button>
+          </div>
+
+          <div class="workflow-stage">
+            <div class="stage-glow" aria-hidden="true"></div>
+
+            <div class="wf-panel is-active" id="wf-panel-1" role="tabpanel" aria-labelledby="wf-tab-1">
+              <div class="app-window">
+                <div class="app-bar">
+                  <span class="app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="app-title">New pickup</span>
+                  <span class="app-step">Step 01</span>
+                </div>
+                <div class="app-body">
+                  <div class="app-heading">
+                    <div>
+                      <span class="app-kicker">Scrap selection</span>
+                      <h3>What's leaving the house?</h3>
+                    </div>
+                    <span class="estimate-badge">Live estimate</span>
+                  </div>
+
+                  <div class="scrap-list">
+                    <div class="scrap-row">
+                      <span class="scrap-glyph scrap-glyph--paper"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span>
+                      <div class="scrap-meta"><strong>Paper &amp; cardboard</strong><span>4.2 kg × ₹10</span></div>
+                      <span class="scrap-amount">₹42</span>
+                    </div>
+                    <div class="scrap-row">
+                      <span class="scrap-glyph scrap-glyph--metal"><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg></span>
+                      <div class="scrap-meta"><strong>Metal</strong><span>2.1 kg × ₹20</span></div>
+                      <span class="scrap-amount">₹42</span>
+                    </div>
+                    <div class="scrap-row">
+                      <span class="scrap-glyph scrap-glyph--plastic"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+                      <div class="scrap-meta"><strong>Plastic</strong><span>6.1 kg × ₹15</span></div>
+                      <span class="scrap-amount">₹92</span>
+                    </div>
+                  </div>
+
+                  <div class="app-total">
+                    <span>Estimated value</span>
+                    <strong>₹176</strong>
+                  </div>
+
+                  <div class="app-btn">Continue to schedule <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+                </div>
               </div>
+              <p class="wf-caption"><span>01</span> See an instant, itemised estimate before you book.</p>
             </div>
 
-            <div class="timeline-item">
-              <div class="ti-icon"><img src="https://images.unsplash.com/photo-1526378720645-1b6a209b0b5f?w=800&q=60&auto=format&fit=crop" alt="Vendor notified"></div>
-              <div class="ti-body">
-                <h3>Vendor Accepts Order</h3>
-                <p>Nearby verified vendor accepts the order and prepares pickup.</p>
+            <div class="wf-panel" id="wf-panel-2" role="tabpanel" aria-labelledby="wf-tab-2" aria-hidden="true">
+              <div class="app-window">
+                <div class="app-bar">
+                  <span class="app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="app-title">Schedule pickup</span>
+                  <span class="app-step">Step 02</span>
+                </div>
+                <div class="app-body">
+                  <div class="app-heading">
+                    <div>
+                      <span class="app-kicker">Pickup window</span>
+                      <h3>Choose a time that works.</h3>
+                    </div>
+                    <span class="estimate-badge">2 hr window</span>
+                  </div>
+
+                  <div class="date-strip" aria-label="Select a date">
+                    <span class="date-chip"><span>Mon</span><strong>15</strong></span>
+                    <span class="date-chip is-selected"><span>Tue</span><strong>16</strong></span>
+                    <span class="date-chip"><span>Wed</span><strong>17</strong></span>
+                    <span class="date-chip"><span>Thu</span><strong>18</strong></span>
+                  </div>
+
+                  <div class="slot-grid" aria-label="Select a time slot">
+                    <span class="slot-chip">9–11 AM</span>
+                    <span class="slot-chip is-selected">11–1 PM</span>
+                    <span class="slot-chip">1–3 PM</span>
+                    <span class="slot-chip">3–5 PM</span>
+                  </div>
+
+                  <div class="address-row">
+                    <span class="address-icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
+                    <div><strong>Home</strong><span>Boisar, Maharashtra</span></div>
+                    <span class="address-change">Change</span>
+                  </div>
+
+                  <div class="app-btn">Confirm pickup <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+                </div>
               </div>
+              <p class="wf-caption"><span>02</span> Pick a date and a two-hour window. We handle the rest.</p>
             </div>
 
-            <div class="timeline-item">
-              <div class="ti-icon"><img src="https://images.unsplash.com/photo-1502877338535-766e1452684a?w=800&q=60&auto=format&fit=crop" alt="Pickup"></div>
-              <div class="ti-body">
-                <h3>Pickup & Verification</h3>
-                <p>Vendor collects scrap, weighs & verifies at pickup for transparent pricing.</p>
+            <div class="wf-panel" id="wf-panel-3" role="tabpanel" aria-labelledby="wf-tab-3" aria-hidden="true">
+              <div class="app-window">
+                <div class="app-bar">
+                  <span class="app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="app-title">At your door</span>
+                  <span class="app-step">Step 03</span>
+                </div>
+                <div class="app-body">
+                  <div class="verify-hero">
+                    <div class="scale-ring" aria-hidden="true">
+                      <div class="scale-inner"><span>12.4</span><small>kg verified</small></div>
+                    </div>
+                    <div class="verify-copy">
+                      <span class="app-kicker">Weigh &amp; verify</span>
+                      <h3>Everything checks out.</h3>
+                      <p>Digital weighing, item photos, and a locked rate — before payment.</p>
+                    </div>
+                  </div>
+
+                  <ul class="check-list">
+                    <li><span class="mini-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span> Weight matched against the estimate</li>
+                    <li><span class="mini-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span> Material-wise rate confirmed with you</li>
+                    <li><span class="mini-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span> Pickup photo saved to your receipt</li>
+                  </ul>
+
+                  <div class="vendor-note">
+                    <span class="vendor-avatar vendor-avatar--sm">AS</span>
+                    <div><strong>Arjun Scrap Co.</strong><span>Verified vendor · 4.9 ★</span></div>
+                    <span class="status-pill">Completed</span>
+                  </div>
+                </div>
               </div>
+              <p class="wf-caption"><span>03</span> No guesswork. You see the weight and the rate.</p>
             </div>
 
-            <div class="timeline-item">
-              <div class="ti-icon"><img src="https://images.unsplash.com/photo-1581092795363-5a3aa3c0b7b8?w=800&q=60&auto=format&fit=crop" alt="Payment"></div>
-              <div class="ti-body">
-                <h3>Instant Payment</h3>
-                <p>Vendor pays the customer on the spot — easy, secure, and timely.</p>
+            <div class="wf-panel" id="wf-panel-4" role="tabpanel" aria-labelledby="wf-tab-4" aria-hidden="true">
+              <div class="app-window">
+                <div class="app-bar">
+                  <span class="app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="app-title">Payment receipt</span>
+                  <span class="app-step">Step 04</span>
+                </div>
+                <div class="app-body">
+                  <div class="paid-hero">
+                    <span class="paid-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+                    <span class="paid-kicker">Payment successful</span>
+                    <strong class="paid-amount">₹176</strong>
+                    <span class="paid-sub">Paid to your UPI · Just now</span>
+                  </div>
+
+                  <div class="receipt">
+                    <div><span>Transaction ID</span><strong>SU-8F2K91</strong></div>
+                    <div><span>Method</span><strong>UPI •••• 4821</strong></div>
+                    <div><span>Rate agreed</span><strong>₹10–₹20 / kg</strong></div>
+                  </div>
+
+                  <div class="rating-row">
+                    <span>Rate your pickup</span>
+                    <span class="stars stars--sm" aria-label="5 stars">
+                      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                    </span>
+                  </div>
+                </div>
               </div>
+              <p class="wf-caption"><span>04</span> Paid on the spot. No follow-ups, no waiting.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- WHY CHOOSE US -->
-    <section id="why" class="section why-section">
-      <div class="container section-inner split">
-        <div class="why-left">
-          <h2 class="section-title">Why Scrap Uncle?</h2>
-          <p class="lead">We built a trusted network that helps customers earn, supports vendor businesses, and reduces landfill waste.</p>
-
-          <ul class="why-list">
-            <li><strong>Fair Pricing</strong> — Transparent quotes and instant payout</li>
-            <li><strong>Verified Vendors</strong> — Background-checked & rated</li>
-            <li><strong>Eco Impact</strong> — Tracking recycled tonnage and local impact</li>
-          </ul>
-
-          <div class="why-cta">
-            <a class="btn primary" href="pages/role-selection.html">Start Selling Scrap</a>
-            <a class="btn ghost" href="#reviews">See Testimonials</a>
+    <!-- PLATFORM -->
+    <section id="platform" class="section platform-section" aria-labelledby="platform-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <div>
+            <span class="section-eyebrow">The platform</span>
+            <h2 id="platform-title">Built to make recycling feel effortless.</h2>
           </div>
+          <p class="section-lead">
+            Clear rates, accountable partners, and live visibility — the details
+            that turn a chore into a habit.
+          </p>
         </div>
 
-        <div class="why-right">
-          <div class="why-visual">
-            <!-- decorative card stack -->
-            <div class="card big">
-              <img src="https://images.unsplash.com/photo-1547218551-5a6f42f38a5f?w=1200&q=60&auto=format&fit=crop" alt="recycle" />
+        <div class="bento-grid" data-reveal-group>
+          <article class="bento-card bento-trust">
+            <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+            <h3>Verified on both sides</h3>
+            <p>Background-checked vendors, rating checks, and insured pickups keep every exchange accountable.</p>
+            <div class="vendor-list">
+              <div class="vendor-line">
+                <span class="mini-avatar mini-avatar--green">AS</span>
+                <span class="vendor-line-copy"><strong>Arjun Scrap Co.</strong><small>4.9 ★ · 320 pickups</small></span>
+                <span class="verified-tag"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Verified</span>
+              </div>
+              <div class="vendor-line">
+                <span class="mini-avatar mini-avatar--indigo">RV</span>
+                <span class="vendor-line-copy"><strong>ReVive Traders</strong><small>4.8 ★ · 214 pickups</small></span>
+                <span class="verified-tag"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Verified</span>
+              </div>
             </div>
-            <div class="card med">
-              <img src="https://images.unsplash.com/photo-1545060894-2e8b0f5f2cfe?w=1200&q=60&auto=format&fit=crop" alt="vendor" />
+          </article>
+
+          <article class="bento-card bento-price">
+            <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-rupee"/></svg></span>
+            <h3>Rates you can see</h3>
+            <p>Material-wise pricing, shown before you confirm. No surprise deductions at the doorstep.</p>
+            <div class="price-grid">
+              <div><span>Paper</span><strong>₹10<small>/kg</small></strong></div>
+              <div><span>Plastic</span><strong>₹15<small>/kg</small></strong></div>
+              <div><span>Metal</span><strong>₹20<small>/kg</small></strong></div>
+              <div><span>Custom</span><strong>You decide</strong></div>
             </div>
-            <div class="card small">
-              <img src="https://images.unsplash.com/photo-1532634896-26909d0d5a7a?w=1200&q=60&auto=format&fit=crop" alt="customer" />
+          </article>
+
+          <article class="bento-card bento-track">
+            <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
+            <h3>Live from gate to hub</h3>
+            <p>Follow your pickup as it moves, with a clear ETA and a vendor you can call.</p>
+            <div class="track-mini" aria-hidden="true">
+              <div class="track-mini-line">
+                <span class="track-node"></span>
+                <span class="track-truck"><svg class="icon"><use href="#i-truck"/></svg></span>
+                <span class="track-node track-node--end"></span>
+              </div>
+              <div class="track-mini-labels"><span>Your home</span><span>8 min</span><span>Vendor hub</span></div>
+            </div>
+          </article>
+
+          <article class="bento-card bento-eco">
+            <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+            <h3>Every kilogram gets a second life</h3>
+            <p>We route collected material into recycling streams and show you the impact of each pickup.</p>
+            <div class="eco-meter">
+              <div class="eco-meter-head"><span>Materials recovered</span><strong>82%</strong></div>
+              <div class="eco-bar"><i style="--w:82%"></i></div>
+              <div class="eco-foot"><span>Paper &amp; board</span><span>Plastic</span><span>Metal</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPACT -->
+    <section id="impact" class="section impact-section" aria-labelledby="impact-title">
+      <div class="container">
+        <div class="impact-panel" data-reveal>
+          <div class="impact-copy">
+            <span class="section-eyebrow">Impact, in numbers</span>
+            <h2 id="impact-title">Good for your wallet.<br>Better for the planet.</h2>
+            <p>Every pickup keeps useful material out of landfill and puts value back into your pocket. Here's what the network has done so far.</p>
+            <div class="impact-actions">
+              <a class="btn btn-primary" href="pages/role-selection.html">Start a pickup <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="btn btn-ghost" href="pages/about.html">Our mission</a>
+            </div>
+          </div>
+
+          <div class="impact-metrics" data-reveal-group>
+            <div class="metric">
+              <span class="metric-label">Pickups completed</span>
+              <strong><span data-count="12" data-suffix="K+">0</span></strong>
+              <div class="metric-bar"><i style="--w:88%"></i></div>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Tonnes diverted from landfill</span>
+              <strong><span data-count="149" data-suffix=" t">0</span></strong>
+              <div class="metric-bar"><i style="--w:74%"></i></div>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Pickups on time</span>
+              <strong><span data-count="98" data-suffix="%">0</span></strong>
+              <div class="metric-bar"><i style="--w:98%"></i></div>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Average rating</span>
+              <strong><span data-count="4.9" data-decimals="1">0</span><span class="metric-star">★</span></strong>
+              <div class="metric-bar"><i style="--w:96%"></i></div>
             </div>
           </div>
         </div>
@@ -152,64 +571,135 @@
     </section>
 
     <!-- REVIEWS -->
-    <section id="reviews" class="section reviews-section">
-      <div class="container section-inner">
-        <h2 class="section-title">What People Say</h2>
-
-        <div class="reviews-slider" aria-live="polite">
-          <button class="rev-prev" aria-label="Previous testimonial">‹</button>
-          <div class="rev-track">
-            <article class="rev-card">
-              <div class="rev-top">
-                <img class="avatar" src="https://i.pravatar.cc/100?img=3" alt="Amit">
-                <div>
-                  <h4>Amit Sharma</h4>
-                  <div class="rev-stars">★★★★★</div>
-                </div>
-              </div>
-              <p>"Quick, fair, and reliable. I got paid instantly at my doorstep. Highly recommend!"</p>
-            </article>
-
-            <article class="rev-card">
-              <div class="rev-top">
-                <img class="avatar" src="https://i.pravatar.cc/100?img=5" alt="Priya">
-                <div>
-                  <h4>Priya Verma</h4>
-                  <div class="rev-stars">★★★★★</div>
-                </div>
-              </div>
-              <p>"Vendors are professional and pickup is on time. The app is very convenient."</p>
-            </article>
-
-            <article class="rev-card">
-              <div class="rev-top">
-                <img class="avatar" src="https://i.pravatar.cc/100?img=8" alt="Rohit">
-                <div>
-                  <h4>Rohit Kumar</h4>
-                  <div class="rev-stars">★★★★★</div>
-                </div>
-              </div>
-              <p>"I feel good contributing to recycling — and earning in the process. Great initiative."</p>
-            </article>
+    <section id="reviews" class="section reviews-section" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="reviews-head" data-reveal>
+          <div>
+            <span class="section-eyebrow">Loved at the doorstep</span>
+            <h2 id="reviews-title">Trusted by homes and vendors.</h2>
           </div>
-          <button class="rev-next" aria-label="Next testimonial">›</button>
+          <div class="review-badge">
+            <strong>4.9</strong>
+            <span class="stars stars--sm" aria-label="4.9 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+            </span>
+            <span>2,400+ reviews</span>
+          </div>
+        </div>
+
+        <div class="reviews-grid" data-reveal-group>
+          <article class="review-card">
+            <span class="quote-mark" aria-hidden="true"><svg class="icon"><use href="#i-quote"/></svg></span>
+            <div class="stars stars--sm" aria-label="5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+            </div>
+            <p>"The vendor weighed everything in front of me and the payment hit my UPI before he left. It genuinely felt effortless."</p>
+            <div class="review-person">
+              <span class="mini-avatar mini-avatar--green">AS</span>
+              <div><strong>Amit Sharma</strong><span>Homeowner · Mumbai</span></div>
+            </div>
+          </article>
+
+          <article class="review-card">
+            <span class="quote-mark" aria-hidden="true"><svg class="icon"><use href="#i-quote"/></svg></span>
+            <div class="stars stars--sm" aria-label="5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+            </div>
+            <p>"I booked a slot during lunch and the pickup happened the same evening. The final amount was almost exactly the estimate."</p>
+            <div class="review-person">
+              <span class="mini-avatar mini-avatar--indigo">PV</span>
+              <div><strong>Priya Verma</strong><span>Customer · Pune</span></div>
+            </div>
+          </article>
+
+          <article class="review-card">
+            <span class="quote-mark" aria-hidden="true"><svg class="icon"><use href="#i-quote"/></svg></span>
+            <div class="stars stars--sm" aria-label="5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+            </div>
+            <p>"The leads are verified and the rates are fair. I know what I'm collecting before I start the van. That changes my whole day."</p>
+            <div class="review-person">
+              <span class="mini-avatar mini-avatar--green">RK</span>
+              <div><strong>Rohit Kumar</strong><span>Vendor partner · Delhi</span></div>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- CONTACT / FOOTER -->
-    <footer id="contact" class="site-footer">
-      <div class="container footer-inner">
-        <div>
-          <strong>Scrap Uncle</strong><br>
-          © 2025 — Made with ♻ and ❤️
-        </div>
-        <div class="footer-links">
-          <a href="pages/about.html">About</a>
-          <a href="pages/contact.html">Contact</a>
+    <!-- CTA -->
+    <section class="section cta-section" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta-panel" data-reveal>
+          <div class="cta-rings" aria-hidden="true"></div>
+          <span class="section-eyebrow">Ready when you are</span>
+          <h2 id="cta-title">Your clutter is someone's next resource.</h2>
+          <p>Book a free pickup, get a fair rate, and watch your scrap turn into something useful — including cash.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="pages/role-selection.html">Get started free <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="pages/contact.html">Talk to us</a>
+          </div>
+          <span class="cta-note">No pickup fee · No hidden charges · Paid on the spot</span>
         </div>
       </div>
-    </footer>
+    </section>
   </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="Scrap Uncle home">
+          <span class="brand-mark" aria-hidden="true">♻</span>
+          <span class="brand-text">Scrap <span>Uncle</span></span>
+        </a>
+        <p>Turning household scrap into fair value and a cleaner tomorrow.</p>
+        <span class="footer-tagline">Recycle · Earn · Repeat</span>
+      </div>
+
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <a href="#workflow">How it works</a>
+        <a href="#platform">Platform</a>
+        <a href="#impact">Impact</a>
+        <a href="#reviews">Reviews</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="pages/about.html">About</a>
+        <a href="pages/contact.html">Contact</a>
+        <a href="pages/role-selection.html">Get started</a>
+      </div>
+
+      <div class="footer-col footer-contact">
+        <h4>Get in touch</h4>
+        <a href="mailto:support@recyo.com">support@recyo.com</a>
+        <a href="tel:+919653203776">+91 96532 03776</a>
+        <span>Boisar, Maharashtra</span>
+        <span>Mon–Sat · 9 AM – 7 PM</span>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>© <span id="year">2025</span> Scrap Uncle. Built for a cleaner tomorrow.</span>
+      <a href="#main" class="back-top">Back to top <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </footer>
 </body>
 </html>
