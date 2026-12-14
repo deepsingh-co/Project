@@ -49,7 +49,7 @@ function confirmSlot() {
   localStorage.setItem("pickupTime", selectedSlot);
   localStorage.setItem("pickupNote", addressNote);
 
-  window.location.href = "payment.html";
+  window.location.href = "order-confirmation.html";
 }
 
 

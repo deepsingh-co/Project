@@ -61,5 +61,5 @@ function updateTotals() {
 
 function proceed() {
   alert("Proceeding to time slot selection...");
-  window.location.href = "slot.html";
+  window.location.href = "schedule-pickup.html";
 }
