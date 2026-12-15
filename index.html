@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="cobalt">
+<html lang="en" data-palette="meadow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Scrap Uncle turns household scrap into instant value. Book a doorstep pickup, get a transparent estimate, and get paid on the spot by verified vendors." />
-  <meta name="theme-color" content="#0b1220" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
   <script>
     (() => {
       /* Keep this list in sync with the theme picker options below. */
-      const palettes = ["cobalt", "teal", "forest", "olive", "copper", "burgundy", "slate"];
+      const palettes = ["meadow", "sage", "terracotta", "ochre", "lagoon", "plum", "ink"];
       try {
         const saved = localStorage.getItem("scrapuncle.palette");
         if (palettes.includes(saved)) document.documentElement.dataset.palette = saved;
@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/pages/landing.css" />
+  <link rel="stylesheet" href="assets/css/pages/landing-reference.css" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" defer></script>
@@ -57,7 +58,7 @@
   <header class="site-header" data-header>
     <div class="container header-inner">
       <a class="brand" href="index.html" aria-label="Scrap Uncle home">
-        <span class="brand-mark" aria-hidden="true">♻</span>
+        <img class="brand-mark" src="assets/images/logo-mark.svg" alt="" aria-hidden="true" />
         <span class="brand-text">Scrap <span>Uncle</span></span>
       </a>
 
@@ -78,45 +79,45 @@
           <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
         </a>
         <div class="theme-picker" data-palette-picker>
-          <button class="theme-toggle" type="button" data-palette-toggle aria-label="Colour theme: Cobalt. Choose a theme." aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="Colour theme: Cobalt">
+          <button class="theme-toggle" type="button" data-palette-toggle aria-label="Colour theme: Meadow. Choose a theme." aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="Colour theme: Meadow">
             <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>
-            <span class="theme-toggle-name" data-palette-name aria-hidden="true">Cobalt</span>
+            <span class="theme-toggle-name" data-palette-name aria-hidden="true">Meadow</span>
             <svg class="icon theme-toggle-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
           </button>
           <div class="theme-menu" id="theme-menu" role="menu" aria-label="Colour theme" data-palette-menu hidden>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" tabindex="0" data-palette-option="cobalt">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" tabindex="0" data-palette-option="meadow">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Cobalt</span>
+              <span class="theme-option-label">Meadow</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="teal">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="sage">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Teal</span>
+              <span class="theme-option-label">Sage</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="forest">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="terracotta">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Forest</span>
+              <span class="theme-option-label">Terracotta</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="olive">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="ochre">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Olive</span>
+              <span class="theme-option-label">Ochre</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="copper">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="lagoon">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Copper</span>
+              <span class="theme-option-label">Lagoon</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="burgundy">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="plum">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Burgundy</span>
+              <span class="theme-option-label">Plum</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
-            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="slate">
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-palette-option="ink">
               <span class="theme-option-swatch" aria-hidden="true"></span>
-              <span class="theme-option-label">Slate</span>
+              <span class="theme-option-label">Ink</span>
               <svg class="icon theme-option-check" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
           </div>
@@ -256,21 +257,27 @@
 
       <div class="container hero-stats">
         <div class="hero-stat">
-          <strong>12K+</strong>
+          <strong><span data-count="12" data-suffix="K+">12K+</span></strong>
           <span>Pickups completed</span>
         </div>
         <div class="hero-stat">
-          <strong>149 t</strong>
+          <strong><span data-count="149" data-suffix=" t">149 t</span></strong>
           <span>Kept out of landfill</span>
         </div>
         <div class="hero-stat">
-          <strong>24</strong>
+          <strong><span data-count="24">24</span></strong>
           <span>Cities served</span>
         </div>
         <div class="hero-stat">
-          <strong>4.9<span class="stat-star">★</span></strong>
+          <strong><span data-count="4.9" data-decimals="1">4.9</span><span class="stat-star">★</span></strong>
           <span>Average rating</span>
         </div>
+        <a class="hero-scroll" href="#workflow">
+          <span>Scroll down</span>
+          <span class="hero-scroll-circle" aria-hidden="true">
+            <svg class="icon"><use href="#i-arrow"/></svg>
+          </span>
+        </a>
       </div>
     </section>
 
@@ -724,7 +731,7 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <a class="brand" href="index.html" aria-label="Scrap Uncle home">
-          <span class="brand-mark" aria-hidden="true">♻</span>
+          <img class="brand-mark" src="assets/images/logo-mark.svg" alt="" aria-hidden="true" />
           <span class="brand-text">Scrap <span>Uncle</span></span>
         </a>
         <p>Turning household scrap into fair value and a cleaner tomorrow.</p>
@@ -748,7 +755,7 @@
 
       <div class="footer-col footer-contact">
         <h4>Get in touch</h4>
-        <a href="mailto:support@recyo.com">support@recyo.com</a>
+        <a href="mailto:hello@scrapuncle.in">hello@scrapuncle.in</a>
         <a href="tel:+919653203776">+91 96532 03776</a>
         <span>Boisar, Maharashtra</span>
         <span>Mon–Sat · 9 AM – 7 PM</span>

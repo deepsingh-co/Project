@@ -1,149 +1,222 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Scheduling — date, two-hour windows and address with a payout summary. */
+
+.schedule-main {
+  padding-top: 34px;
 }
 
-body {
-  font-family: 'Poppins', sans-serif;
-  background: linear-gradient(135deg, #dfe9f3, #ffffff);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 20px;
-  padding: 30px 25px;
-  width: 90%;
-  max-width: 500px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-  text-align: center;
-}
-
-h1 {
-  margin-bottom: 10px;
-  font-weight: 600;
-}
-
-.amount {
-  font-size: 16px;
-  margin-bottom: 20px;
-}
-
-.input-date {
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid #ccc;
-  margin-bottom: 20px;
-  width: 100%;
-}
-
-h2 {
-  margin-bottom: 10px;
-  font-size: 18px;
-  color: #333;
-}
-
-.slots-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-
-.slot-card {
-  background-color: #4f46e5;
-  color: #fff;
-  padding: 10px 15px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: 0.3s ease;
-  min-width: 140px;
-  text-align: center;
-  font: inherit;
-}
-
-.slot-card:hover {
-  background-color: #4338ca;
-}
-
-.slot-card:focus-visible {
-  outline: 3px solid #10b981;
-  outline-offset: 3px;
-}
-
-.slot-card.selected {
-  background-color: #10b981;
-}
-
-.slot-status {
-  min-height: 1.4em;
-  margin-top: 6px;
-  font-size: 0.86rem;
-  color: #475569;
-}
-
-.slot-status[data-state="error"] {
-  color: #be123c;
-}
-
-.back-link {
-  display: inline-block;
-  margin-bottom: 14px;
-  color: #64748b;
-  font-size: 0.82rem;
-  font-weight: 500;
+.flow-step[href] {
   text-decoration: none;
 }
 
-.back-link:hover,
-.back-link:focus-visible {
-  color: #4338ca;
-  text-decoration: underline;
+.schedule-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.schedule-panel {
+  padding: clamp(24px, 3vw, 34px);
+}
+
+.schedule-panel .form {
+  gap: 20px;
+}
+
+.input-date {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.input-date:focus {
+  outline: none;
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 4px rgba(50, 217, 108, 0.18);
+}
+
+.slot-fieldset {
+  margin: 0;
   padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
   border: 0;
+}
+
+.slot-fieldset legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.slots-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.slot-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.slot-card .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--muted-2);
+  transition: color 0.2s var(--ease);
+}
+
+.slot-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.slot-card.selected {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 12px 26px rgba(33, 28, 24, 0.2);
+}
+
+.slot-card.selected .icon {
+  color: var(--green);
+}
+
+.slot-card:focus-visible {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 3px;
 }
 
 .address-box {
   width: 100%;
-  min-height: 80px;
-  margin-top: 15px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid #ccc;
-  resize: none;
+  min-height: 100px;
+  padding: 12px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  resize: vertical;
 }
 
-.proceed-btn {
-  margin-top: 20px;
-  background-color: #10b981;
-  padding: 12px 20px;
-  color: white;
-  border: none;
-  border-radius: 50px;
-  font-size: 16px;
-  cursor: pointer;
-  width: 100%;
-  transition: 0.3s ease;
+.address-box:focus {
+  outline: none;
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 4px rgba(50, 217, 108, 0.18);
 }
 
-.proceed-btn:hover {
-  background-color: #0d8f6f;
+.schedule-panel .proceed-btn {
+  margin-top: 2px;
+}
+
+.schedule-aside {
+  display: grid;
+  gap: 18px;
+}
+
+.amount {
+  padding: 28px;
+  border-radius: 30px;
+}
+
+.amount-kicker {
+  color: var(--green-deep);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.amount-value {
+  margin: 10px 0 6px;
+  color: var(--ink);
+  font-size: clamp(2.6rem, 4vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.amount-note {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.amount-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.amount-meta .chip {
+  background: rgba(255, 253, 249, 0.66);
+}
+
+.amount-meta .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--green-deep);
+}
+
+.next-list {
+  margin-top: 16px;
+}
+
+.next-list li {
+  font-size: 0.8rem;
+}
+
+.schedule-aside a {
+  color: var(--green-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.schedule-aside a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 940px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .slots-container {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-aside {
+    grid-template-columns: 1fr;
+  }
 }

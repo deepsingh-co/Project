@@ -99,37 +99,68 @@ function formatDate(value) {
   }).format(date);
 }
 
-function statusMarkup(status) {
-  if (status === "accepted") {
-    return '<p><b>Status:</b> <span class="status accepted">✅ Accepted</span></p>';
-  }
-  if (status === "rejected") {
-    return '<p><b>Status:</b> <span class="status rejected">❌ Rejected</span></p>';
-  }
-  return '<p><b>Status:</b> <span class="status new">🕓 Awaiting response</span></p>';
+function statusBadge(status) {
+  const map = {
+    accepted: { className: "badge--accepted", label: "Accepted" },
+    rejected: { className: "badge--rejected", label: "Rejected" },
+    new: { className: "badge--new", label: "New request" },
+  };
+  const statusInfo = map[status] || map.new;
+  return `<span class="badge ${statusInfo.className}">${statusInfo.label}</span>`;
 }
 
 function orderCard(order, withActions) {
   const itemCount = Array.isArray(order.items) ? order.items.length : 0;
+  const itemNames = Array.isArray(order.items)
+    ? order.items.map((item) => item.name).filter(Boolean).slice(0, 2).join(", ")
+    : "";
   const amount = Number(order.amount || 0).toFixed(2);
 
   return `
     <article class="order-card" data-order-id="${escapeHtml(order.id)}">
-      <h3>Customer: ${escapeHtml(order.customer || "Customer")}</h3>
-      <p><b>Order:</b> ${escapeHtml(order.id)}</p>
-      <p><b>Date:</b> ${formatDate(order.date)}</p>
-      <p><b>Time Slot:</b> ${escapeHtml(order.time || "Not set")}</p>
-      <p><b>Address:</b> ${escapeHtml(order.address || "Not provided")}</p>
-      <p><b>Scrap:</b> ${itemCount} item${itemCount === 1 ? "" : "s"}</p>
-      <p><b>Total Scrap Value:</b> ₹${amount}</p>
-      ${
-        withActions
-          ? `<div class="actions">
-               <button class="accept" type="button" data-action="accepted">✅ Accept</button>
-               <button class="reject" type="button" data-action="rejected">❌ Reject</button>
-             </div>`
-          : statusMarkup(order.status)
-      }
+      <div class="order-card-top">
+        <div>
+          <span class="order-kicker">${escapeHtml(order.id)}</span>
+          <h3>${escapeHtml(order.customer || "Customer")}</h3>
+        </div>
+        ${statusBadge(order.status)}
+      </div>
+      <dl class="order-meta">
+        <div>
+          <dt>Pickup</dt>
+          <dd>${formatDate(order.date)}<span>${escapeHtml(order.time || "Time not set")}</span></dd>
+        </div>
+        <div>
+          <dt>Address</dt>
+          <dd>${escapeHtml(order.address || "Not provided")}</dd>
+        </div>
+        <div>
+          <dt>Scrap</dt>
+          <dd>${itemCount} item${itemCount === 1 ? "" : "s"}${
+            itemNames ? `<span>${escapeHtml(itemNames)}</span>` : ""
+          }</dd>
+        </div>
+      </dl>
+      <div class="order-card-foot">
+        <div class="order-amount">
+          <span>Payout</span>
+          <strong>₹${amount}</strong>
+        </div>
+        ${
+          withActions
+            ? `<div class="actions">
+                 <button class="accept" type="button" data-action="accepted">
+                   <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check"/></svg>
+                   Accept
+                 </button>
+                 <button class="reject" type="button" data-action="rejected">
+                   <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-x"/></svg>
+                   Reject
+                 </button>
+               </div>`
+            : ""
+        }
+      </div>
     </article>`;
 }
 
@@ -147,6 +178,20 @@ function renderOrders() {
   if (historyGrid) historyGrid.innerHTML = handled.map((order) => orderCard(order, false)).join("");
   if (newEmpty) newEmpty.hidden = fresh.length > 0;
   if (historyEmpty) historyEmpty.hidden = handled.length > 0;
+
+  const accepted = orders.filter((order) => order.status === "accepted");
+  const payout = accepted.reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
+  const statNew = document.getElementById("statNew");
+  const statAccepted = document.getElementById("statAccepted");
+  const statPayout = document.getElementById("statPayout");
+  const newCountBadge = document.getElementById("newCountBadge");
+
+  if (statNew) statNew.textContent = String(fresh.length);
+  if (statAccepted) statAccepted.textContent = String(accepted.length);
+  if (statPayout) statPayout.textContent = payout.toFixed(0);
+  if (newCountBadge) {
+    newCountBadge.textContent = `${fresh.length} waiting`;
+  }
 }
 
 function decideOrder(orderId, status) {
@@ -203,7 +248,7 @@ function initVendorMap() {
 
   const marker = L.marker(base, { icon, title: "Vendor base" })
     .addTo(vendorMap)
-    .bindPopup("🚚 Vendor base — New Delhi")
+    .bindPopup("Vendor base — New Delhi")
     .openPopup();
 
   if (statusNode) statusNode.textContent = "Showing the vendor base in New Delhi.";

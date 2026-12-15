@@ -1,169 +1,205 @@
-/* Background */
-body {
-  margin: 0;
-  font-family: 'Poppins', sans-serif;
-  background: linear-gradient(135deg, #00c6ff, #0072ff);
-  min-height: 100vh;
+/* Vendor payment — amount first, method second, quiet trust notes beside. */
+
+.pay-main {
+  padding-top: 34px;
+}
+
+.pay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+  align-items: start;
+}
+
+.pay-card {
+  padding: clamp(24px, 3.4vw, 36px);
+  border-radius: 34px;
+  box-shadow: var(--shadow);
+}
+
+.pay-amount-head {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 22px;
+  border-bottom: 1px dashed var(--line);
 }
 
-/* Card */
-.payment-card {
-  position: relative;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(15px);
-  padding: 40px;
-  border-radius: 20px;
-  box-shadow: 0px 12px 40px rgba(0, 0, 0, 0.25);
-  text-align: center;
-  width: 100%;
-  max-width: 400px;
-  color: #fff;
-  animation: slideUp 1s ease;
+.pay-kicker {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
 }
 
-.back-link {
-  display: inline-block;
-  margin-bottom: 14px;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.82rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.back-link:hover,
-.back-link:focus-visible {
-  color: #ffffff;
-  text-decoration: underline;
-}
-
-.payment-card h1 {
-  margin-bottom: 5px;
-  font-size: 26px;
-}
-
-.tagline {
-  font-size: 14px;
-  margin-bottom: 20px;
-  opacity: 0.8;
-}
-
-/* Amount */
-.amount-box {
-  background: rgba(255,255,255,0.2);
-  padding: 20px;
-  border-radius: 15px;
-  margin-bottom: 25px;
-}
-.amount-box span {
-  font-size: 13px;
-  opacity: 0.8;
-}
-.amount-box h2 {
-  margin: 8px 0 0;
-  font-size: 30px;
+.pay-amount {
+  margin: 8px 0 5px;
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
 }
 
 .amount-note {
-  margin: 6px 0 0;
-  font-size: 12px;
-  opacity: 0.8;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
-/* Tabs */
-.tabs {
+.pay-tabs {
   display: flex;
-  gap: 6px;
-  margin-bottom: 20px;
-}
-.tab {
-  flex: 1;
-  padding: 10px 6px;
-  border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  cursor: pointer;
-  font-size: 12px;
-  transition: all 0.3s;
-}
-.tab.active {
-  background: #fff;
-  color: #0072ff;
-  font-weight: 600;
-}
-.tab:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
+  width: 100%;
+  margin: 24px 0;
 }
 
-/* Tab Content */
+.pay-tabs .tab {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 0.72rem;
+}
+
 .tab-content {
   display: none;
-  flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
+
 .tab-content.active {
-  display: flex;
+  display: grid;
 }
 
-input, select {
-  padding: 12px;
-  border-radius: 10px;
-  border: none;
-  outline: none;
-  font-size: 14px;
+.tab-content .btn {
+  margin-top: 2px;
+}
+
+.pay-card input,
+.pay-card select {
   width: 100%;
-  font-family: inherit;
+  min-height: 50px;
+  padding: 12px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 
-.card-row {
-  display: flex;
-  gap: 10px;
+.pay-card .input-wrap input {
+  padding-left: 46px;
+}
+
+.pay-card input:focus,
+.pay-card select:focus {
+  outline: none;
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 4px rgba(50, 217, 108, 0.18);
+}
+
+.pay-card select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 22px, calc(100% - 15px) 22px;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+}
+
+.cod-copy {
+  padding: 16px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.pay-btn.cod-btn {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 10px 24px rgba(33, 28, 24, 0.2);
 }
 
 .pay-status {
   min-height: 1.5em;
   margin: 16px 0 0;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
 }
 
 .pay-status[data-state="success"] {
-  color: #bbf7d0;
+  color: var(--green-deep);
 }
 
 .pay-status[data-state="error"] {
-  color: #fecdd3;
+  color: #b42318;
 }
 
-/* Pay Button */
-.pay-btn {
-  padding: 14px;
-  border: none;
-  border-radius: 12px;
-  background: #00c6ff;
-  color: #fff;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-.pay-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0px 6px 20px rgba(0,198,255,0.5);
+/* ---------- Aside ---------- */
+
+.pay-aside {
+  display: grid;
+  gap: 18px;
 }
 
-.cod-btn {
-  background: #f1c40f;
-  color: #333;
+.pay-points li {
+  font-size: 0.8rem;
 }
 
-@keyframes slideUp {
-  from { transform: translateY(40px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+.pay-aside .panel--ink .section-sub {
+  color: rgba(251, 247, 239, 0.72);
+}
+
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-home:hover {
+  color: var(--ink);
+}
+
+.back-home .icon {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 940px) {
+  .pay-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pay-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .back-home {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .pay-aside {
+    grid-template-columns: 1fr;
+  }
+
+  .pay-tabs {
+    flex-wrap: wrap;
+    border-radius: 20px;
+  }
+
+  .pay-tabs .tab {
+    flex: 1 1 44%;
+    border-radius: 14px;
+  }
 }

@@ -2,41 +2,152 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Order Confirmed</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Pickup confirmed — Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/order-confirmation.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
 </head>
-<body>
-  <div class="confirmation-container">
-    <div class="checkmark-wrapper">
-      <div class="checkmark-circle">
-        <svg class="checkmark" viewBox="0 0 52 52">
-          <path class="checkmark__check" fill="none" d="M14 27l10 10 16-20"/>
-        </svg>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="icon-btn" href="scrap-selection.html" aria-label="Start another pickup">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-plus" /></svg>
+        </a>
       </div>
     </div>
+  </header>
 
-    <h1>Order Confirmed</h1>
-    <p class="subtitle">Vendor will pay you at the time of pickup.</p>
+  <main class="app-main confirm-main">
+    <nav class="flow-steps" aria-label="Order progress">
+      <span class="flow-step is-done"><b>1</b> Select scrap</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-done"><b>2</b> Schedule</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-active"><b>3</b> Confirm</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>4</b> Track</span>
+    </nav>
 
-   <div class="summary-box">
-  <h2>✅ Order Confirmed</h2>
-  <p><strong>Order ID:</strong> <span id="orderIdDisplay">--</span></p>
-  <p><strong>Pickup Date:</strong> <span id="pickupDateDisplay">--</span></p>
-  <p><strong>Time Slot:</strong> <span id="pickupTimeDisplay">--</span></p>
-  <p><strong>Address / Note:</strong> <span id="pickupNoteDisplay">--</span></p>
-  <p><strong>Total Scrap Value:</strong> ₹<span id="scrapAmountDisplay">--</span></p>
-  <p class="thank-you-text">Vendor will pay you the above amount on pickup.</p>
-</div>
+    <div class="confirm-grid">
+      <section class="confirm-card panel" data-reveal>
+        <div class="checkmark-circle" aria-hidden="true">
+          <svg class="checkmark" viewBox="0 0 52 52">
+            <path class="checkmark__check" fill="none" d="M14 27l10 10 16-20" />
+          </svg>
+        </div>
 
-    <div class="confirmation-actions">
-      <a href="tracking.html" class="home-btn">📍 Track pickup</a>
-      <a href="../../index.html" class="home-btn home-btn--ghost">🏠 Return to Home</a>
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+          Booking confirmed
+        </span>
+        <h1>Your pickup is <em>locked in.</em></h1>
+        <p class="lede">A verified vendor will arrive in your chosen window and pay you on the spot.</p>
+
+        <div class="order-ref">
+          <span class="order-ref-label">Order ID</span>
+          <span class="order-ref-value" id="orderIdDisplay">—</span>
+          <span class="badge badge--accepted">Confirmed</span>
+        </div>
+
+        <dl class="summary-list confirm-summary">
+          <div class="summary-row">
+            <dt>Pickup date</dt>
+            <dd id="pickupDateDisplay">—</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Time slot</dt>
+            <dd id="pickupTimeDisplay">—</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Address / note</dt>
+            <dd id="pickupNoteDisplay">—</dd>
+          </div>
+        </dl>
+
+        <div class="summary-total">
+          <span>Estimated payout</span>
+          <strong>₹<span id="scrapAmountDisplay">—</span></strong>
+        </div>
+        <p class="field-hint">Final amount is confirmed after the vendor weighs your scrap at pickup.</p>
+
+        <div class="confirm-actions">
+          <a href="tracking.html" class="btn">
+            Track this pickup
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-pin" /></svg>
+          </a>
+          <a href="scrap-selection.html" class="btn btn--outline">
+            Book another
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-plus" /></svg>
+          </a>
+        </div>
+      </section>
+
+      <aside class="confirm-aside">
+        <div class="panel panel--cream" data-reveal>
+          <h2 class="section-title">What happens now</h2>
+          <ol class="mini-timeline">
+            <li>
+              <span class="mini-timeline-dot" aria-hidden="true"></span>
+              <div>
+                <strong>Vendor accepts</strong>
+                <p>A nearby verified vendor picks up your request.</p>
+              </div>
+            </li>
+            <li>
+              <span class="mini-timeline-dot" aria-hidden="true"></span>
+              <div>
+                <strong>You track the van</strong>
+                <p>Follow their live location on the tracking page.</p>
+              </div>
+            </li>
+            <li>
+              <span class="mini-timeline-dot" aria-hidden="true"></span>
+              <div>
+                <strong>Weigh, confirm, pay</strong>
+                <p>The final amount is settled before they leave.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="panel panel--ink" data-reveal>
+          <span class="icon-tile icon-tile--ink" aria-hidden="true">
+            <svg class="icon"><use href="../../assets/images/icons.svg#i-message" /></svg>
+          </span>
+          <h2 class="section-title mt-2">Need a hand?</h2>
+          <p class="section-sub">Our team is around 9 AM – 7 PM, Monday to Saturday.</p>
+          <a class="btn btn--block mt-3" href="../contact.html">
+            Contact support
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+          </a>
+        </div>
+
+        <a class="back-home" href="../../index.html">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
+          Return to home
+        </a>
+      </aside>
     </div>
-  </div>
+  </main>
 
   <script src="../../assets/js/pages/order-confirmation.js"></script>
+  <script src="../../assets/js/motion.js"></script>
 </body>
 </html>

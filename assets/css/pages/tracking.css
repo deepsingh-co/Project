@@ -1,57 +1,152 @@
-body {
-  margin: 0;
-  font-family: 'Poppins', sans-serif;
-  background: #f5f7fa;
+/* Live tracking — a large calm map beside order details and journey steps. */
+
+.tracking-main {
+  padding-top: 34px;
 }
 
-.tracking-container {
-  text-align: center;
-  padding: 1rem;
+.tracking-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+  align-items: start;
 }
 
-.back-link {
-  display: inline-block;
-  margin-bottom: 4px;
-  color: #64748b;
-  font-size: 0.82rem;
-  font-weight: 500;
-  text-decoration: none;
+.map-panel {
+  padding: 20px;
+  border-radius: 32px;
+  box-shadow: var(--shadow);
 }
 
-.back-link:hover,
-.back-link:focus-visible {
-  color: #4338ca;
-  text-decoration: underline;
-}
-
-.tracking-container h1 {
-  margin: 6px 0 2px;
+.map-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 6px 16px;
 }
 
 .tracking-status {
-  min-height: 1.4em;
-  margin: 0 0 8px;
-  font-size: 0.84rem;
-  color: #64748b;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 .tracking-status[data-state="success"] {
-  color: #15803d;
+  color: var(--green-deep);
 }
 
 .tracking-status[data-state="error"] {
-  color: #b45309;
+  color: #a15c14;
 }
 
-#map {
-  height: 86vh;
-  width: 100%;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green-deep);
+  box-shadow: 0 0 0 3px rgba(50, 217, 108, 0.22);
+  animation: pulse 1.8s ease-in-out infinite;
 }
 
-@media (max-width: 600px) {
-  #map {
-    height: 78vh;
+.tracking-grid .map-frame #map {
+  height: min(68vh, 640px);
+  min-height: 420px;
+  border-radius: 22px;
+}
+
+.tracking-aside {
+  display: grid;
+  gap: 18px;
+}
+
+.track-steps {
+  display: grid;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 18px;
+}
+
+.track-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.track-steps li::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 0;
+  left: 8px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.track-steps li:last-child::before {
+  display: none;
+}
+
+.track-dot {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 4px solid var(--cream-deep);
+  border-radius: 50%;
+  background: var(--muted-2);
+}
+
+.track-steps .is-done .track-dot,
+.track-steps .is-active .track-dot {
+  border-color: var(--green-soft);
+  background: var(--green);
+}
+
+.track-steps strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.track-steps .is-active strong {
+  color: var(--green-deep);
+}
+
+.track-steps p {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.tracking-aside .btn {
+  font-size: 0.72rem;
+}
+
+@media (max-width: 1000px) {
+  .tracking-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .tracking-aside {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-grid .map-frame #map {
+    height: 60vh;
   }
 }

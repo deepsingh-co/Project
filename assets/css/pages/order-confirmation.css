@@ -1,163 +1,245 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Order confirmation — celebratory check, order receipt and next steps. */
+
+.confirm-main {
+  padding-top: 34px;
 }
 
-body {
-  background: linear-gradient(to right, #dbeafe, #e0f2fe);
-  font-family: 'Poppins', sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  padding: 20px;
+.confirm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
 }
 
-.confirmation-container {
-  background: #fff;
-  padding: 40px 30px;
-  border-radius: 24px;
-  text-align: center;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-  width: 100%;
-  max-width: 420px;
-}
-
-.checkmark-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
+.confirm-card {
+  padding: clamp(28px, 4vw, 46px);
+  border-radius: 36px;
+  background:
+    radial-gradient(560px 360px at 92% 2%, rgba(50, 217, 108, 0.16), transparent 62%),
+    var(--surface);
 }
 
 .checkmark-circle {
-  width: 100px;
-  height: 100px;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 22px;
   border-radius: 50%;
-  background-color: #10b981;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: pop 0.6s ease-in-out;
+  background: var(--green);
+  box-shadow: 0 18px 40px rgba(31, 196, 95, 0.32);
+  animation: pop 0.65s var(--ease) both;
 }
 
 @keyframes pop {
-  0% { transform: scale(0.2); opacity: 0; }
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.06); }
   100% { transform: scale(1); opacity: 1; }
 }
 
 .checkmark {
-  width: 50px;
-  height: 50px;
-  stroke: white;
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: var(--ink);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  fill: none;
   stroke-dasharray: 48;
   stroke-dashoffset: 48;
-  animation: draw 1s ease forwards;
+  animation: draw 0.8s 0.2s var(--ease) forwards;
 }
 
 @keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
+  to { stroke-dashoffset: 0; }
 }
 
-h1 {
-  font-size: 24px;
-  color: #111827;
-  margin-bottom: 10px;
+.confirm-card h1 {
+  margin: 16px 0 12px;
+  font-size: clamp(2.3rem, 4.4vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.058em;
+  line-height: 0.97;
 }
 
-.subtitle {
-  font-size: 14px;
-  color: #6b7280;
-  margin-bottom: 20px;
+.confirm-card h1 em {
+  font-style: normal;
+  color: var(--green-deep);
 }
 
-.summary-box {
-  background-color: #ffffff;
+.confirm-card > .lede {
+  max-width: 50ch;
+}
+
+.order-ref {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 8px;
+  padding: 14px 18px;
+  border: 1px dashed var(--line-strong);
   border-radius: 16px;
-  padding: 30px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
-  max-width: 600px;
-  margin: 26px auto 0;
-  font-family: 'Poppins', sans-serif;
-  text-align: left;
+  background: var(--surface-2);
+  flex-wrap: wrap;
 }
 
-.summary-box h2 {
-  color: #22c55e;
-  font-size: 28px;
-  margin-bottom: 20px;
+.order-ref-label {
+  color: var(--muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-.summary-box p {
-  font-size: 16px;
-  margin: 10px 0;
+.order-ref-value {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
-.thank-you-text {
-  font-weight: bold;
-  margin-top: 20px;
-  font-size: 18px;
-  color: #4f46e5;
+.order-ref .badge {
+  margin-left: auto;
 }
 
-
-
-.home-btn {
-  background-color: #4f46e5;
-  color: #fff;
-  padding: 12px 24px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 500;
-  display: inline-block;
-  margin-top: 10px;
-  transition: background 0.3s;
+.confirm-summary {
+  margin-top: 8px;
 }
 
-.home-btn:hover {
-  background-color: #4338ca;
+.confirm-summary .summary-row {
+  padding: 15px 0;
 }
 
-.confirmation-actions {
+.confirm-card .summary-total {
+  margin-top: 16px;
+}
+
+.confirm-card .field-hint {
+  margin-top: 6px;
+}
+
+.confirm-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 26px;
 }
 
-.home-btn--ghost {
-  background-color: transparent;
-  color: #4f46e5;
-  box-shadow: inset 0 0 0 2px #c7d2fe;
+/* ---------- Aside ---------- */
+
+.confirm-aside {
+  display: grid;
+  gap: 18px;
 }
 
-.home-btn--ghost:hover {
-  background-color: #eef2ff;
+.mini-timeline {
+  display: grid;
+  gap: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-@media (max-width: 480px) {
-  .confirmation-container {
-    padding: 30px 20px;
+.mini-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 20px;
+}
+
+.mini-timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.mini-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 0;
+  left: 8px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.mini-timeline li:last-child::before {
+  display: none;
+}
+
+.mini-timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 4px solid var(--green-soft);
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.mini-timeline strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.mini-timeline p {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.confirm-aside .panel--ink .icon-tile {
+  width: 44px;
+  height: 44px;
+}
+
+.confirm-aside .panel--ink .btn {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  padding: 4px 2px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-home:hover {
+  color: var(--ink);
+}
+
+.back-home .icon {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 940px) {
+  .confirm-grid {
+    grid-template-columns: 1fr;
   }
 
-  .summary p {
-    font-size: 14px;
+  .confirm-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .checkmark-circle {
-    width: 80px;
-    height: 80px;
+  .back-home {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .confirm-aside {
+    grid-template-columns: 1fr;
   }
 
-  .checkmark {
-    width: 40px;
-    height: 40px;
+  .confirm-actions .btn {
+    width: 100%;
   }
 }

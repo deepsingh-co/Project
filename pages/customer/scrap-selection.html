@@ -2,66 +2,210 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Scrap Uncle - Select Scrap</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Select scrap — Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/scrap-selection.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 </head>
-<body>
-  <div class="container">
-    <h1>♻ Scrap Uncle</h1>
-    <h2>Select Your Scrap</h2>
-
-    <div class="scrap-list">
-      <div class="scrap-card" data-price="10">
-        <img src="../../assets/images/scrap-paper.svg" alt="Paper scrap">
-        <h3>Paper Scrap</h3>
-        <label class="sr-only" for="paper-weight">Paper weight in kg</label>
-        <input id="paper-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
-        <button type="button" onclick="addToCart(this)">Add</button>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="icon-btn" href="../role-selection.html" aria-label="Exit to role selection">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-home" /></svg>
+        </a>
       </div>
+    </div>
+  </header>
 
-      <div class="scrap-card" data-price="15">
-        <img src="../../assets/images/scrap-plastic.svg" alt="Plastic scrap">
-        <h3>Plastic Scrap</h3>
-        <label class="sr-only" for="plastic-weight">Plastic weight in kg</label>
-        <input id="plastic-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
-        <button type="button" onclick="addToCart(this)">Add</button>
-      </div>
+  <main class="app-main pick-main">
+    <nav class="flow-steps" aria-label="Order progress">
+      <span class="flow-step is-active"><b>1</b> Select scrap</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>2</b> Schedule</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>3</b> Confirm</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>4</b> Track</span>
+    </nav>
 
-      <div class="scrap-card" data-price="20">
-        <img src="../../assets/images/scrap-metal.svg" alt="Metal scrap">
-        <h3>Metal Scrap</h3>
-        <label class="sr-only" for="metal-weight">Metal weight in kg</label>
-        <input id="metal-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
-        <button type="button" onclick="addToCart(this)">Add</button>
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-scale" /></svg>
+          Step 1 · Build your lot
+        </span>
+        <h1>What are you <em>clearing out?</em></h1>
+        <p class="lede">
+          Add each material and its approximate weight. We show a live estimate —
+          your vendor weighs and confirms the final rate at pickup.
+        </p>
       </div>
-
-      <!-- Custom Scrap Add -->
-      <div class="custom-scrap">
-        <h2>Add Custom Scrap</h2>
-        <label class="sr-only" for="customName">Custom scrap name</label>
-        <input type="text" id="customName" placeholder="Custom Scrap Name" autocomplete="off">
-        <label class="sr-only" for="customPrice">Price per kg in rupees</label>
-        <input type="number" id="customPrice" placeholder="Price per kg (₹)" min="1" step="0.5">
-        <label class="sr-only" for="customWeight">Weight in kilograms</label>
-        <input type="number" id="customWeight" placeholder="Weight (kg)" min="1" step="0.5">
-        <button type="button" onclick="addCustomScrap()">Add Custom Scrap</button>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-spark" /></svg>
+          Live rates
+        </span>
+        <span class="chip">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+          No pickup fee
+        </span>
       </div>
- 
     </div>
 
-    <div class="total-box">
-      <p>Items Total: ₹<span id="itemTotal">0</span></p>
-      <p>Service Charge: ₹10</p>
-      <h3>Grand Total: ₹<span id="grandTotal">10</span></h3>
-      <p id="cartStatus" class="cart-status" role="status" aria-live="polite"></p>
-      <button type="button" onclick="proceed()">Proceed to Time Slot ➡</button>
-    </div>
-    
+    <div class="pick-grid">
+      <div class="pick-content">
+        <div class="scrap-list">
+          <article class="scrap-card" data-price="10" data-reveal>
+            <div class="scrap-card-head">
+              <div class="scrap-art">
+                <img src="../../assets/images/scrap-paper.svg" alt="Paper scrap" />
+              </div>
+              <span class="rate-chip">₹10<span>/kg</span></span>
+            </div>
+            <h3>Paper Scrap</h3>
+            <p class="scrap-note">Newspapers, books, cartons, office paper.</p>
+            <label class="field-label" for="paper-weight">Weight (kg)</label>
+            <div class="scrap-add">
+              <input id="paper-weight" type="number" placeholder="e.g. 8" min="1" step="0.5" />
+              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+            </div>
+          </article>
 
+          <article class="scrap-card" data-price="15" data-reveal>
+            <div class="scrap-card-head">
+              <div class="scrap-art">
+                <img src="../../assets/images/scrap-plastic.svg" alt="Plastic scrap" />
+              </div>
+              <span class="rate-chip">₹15<span>/kg</span></span>
+            </div>
+            <h3>Plastic Scrap</h3>
+            <p class="scrap-note">Bottles, containers, pipes, hard plastic.</p>
+            <label class="field-label" for="plastic-weight">Weight (kg)</label>
+            <div class="scrap-add">
+              <input id="plastic-weight" type="number" placeholder="e.g. 5" min="1" step="0.5" />
+              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+            </div>
+          </article>
+
+          <article class="scrap-card" data-price="20" data-reveal>
+            <div class="scrap-card-head">
+              <div class="scrap-art">
+                <img src="../../assets/images/scrap-metal.svg" alt="Metal scrap" />
+              </div>
+              <span class="rate-chip">₹20<span>/kg</span></span>
+            </div>
+            <h3>Metal Scrap</h3>
+            <p class="scrap-note">Iron, aluminium, steel, mixed metal.</p>
+            <label class="field-label" for="metal-weight">Weight (kg)</label>
+            <div class="scrap-add">
+              <input id="metal-weight" type="number" placeholder="e.g. 12" min="1" step="0.5" />
+              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+            </div>
+          </article>
+        </div>
+
+        <section class="custom-scrap panel panel--cream" data-reveal>
+          <div class="panel-head">
+            <div>
+              <h2>Something else?</h2>
+              <p class="section-sub">Add any material with its own per-kg rate. E-waste, appliances, glass — it all counts.</p>
+            </div>
+            <span class="icon-tile icon-tile--gold" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-box" /></svg>
+            </span>
+          </div>
+
+          <div class="custom-grid">
+            <div class="field">
+              <label for="customName">Material name</label>
+              <input type="text" id="customName" placeholder="e.g. Old CPU" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="customPrice">Rate per kg (₹)</label>
+              <input type="number" id="customPrice" placeholder="e.g. 60" min="1" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="customWeight">Weight (kg)</label>
+              <input type="number" id="customWeight" placeholder="e.g. 2" min="1" step="0.5" />
+            </div>
+            <button class="btn" type="button" onclick="addCustomScrap()">
+              Add custom scrap
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-plus" /></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="pick-summary" aria-label="Order summary">
+        <div class="summary-panel panel" data-reveal>
+          <div class="panel-head">
+            <div>
+              <h2>Your lot</h2>
+              <p class="section-sub">Estimate updates as you add items.</p>
+            </div>
+            <span class="icon-tile" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-recycle" /></svg>
+            </span>
+          </div>
+
+          <ul class="cart-items" id="cartItems" aria-label="Selected scrap"></ul>
+
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>Items total</dt>
+              <dd>₹<span id="itemTotal">0.00</span></dd>
+            </div>
+            <div class="summary-row">
+              <dt>Service charge</dt>
+              <dd>₹<span id="serviceCharge">0.00</span></dd>
+            </div>
+          </dl>
+
+          <div class="summary-total">
+            <span>Grand total</span>
+            <strong>₹<span id="grandTotal">0.00</span></strong>
+          </div>
+
+          <p id="cartStatus" class="status-line" role="status" aria-live="polite"></p>
+
+          <button class="btn btn--block" type="button" onclick="proceed()">
+            Choose a time slot
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+          </button>
+
+          <ul class="check-list summary-notes">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+              Final weight is verified in front of you.
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+              Payment lands before the vendor leaves.
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
 
   <script src="../../assets/js/pages/scrap-selection.js"></script>
+  <script src="../../assets/js/motion.js"></script>
 </body>
 </html>

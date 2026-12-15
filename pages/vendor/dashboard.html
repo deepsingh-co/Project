@@ -1,65 +1,196 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vendor Dashboard - Scrap Uncle</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Vendor dashboard — Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="../../assets/css/pages/vendor-dashboard.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
+  <link rel="stylesheet" href="../../assets/css/pages/vendor-dashboard.css" />
 </head>
-<body>
-  <!-- Navbar -->
-  <nav class="navbar">
-    <h1>♻ Scrap <span>Uncle</span></h1>
-    <ul>
-      <li><button class="nav-link active" type="button" data-section="orders">Orders</button></li>
-      <li><button class="nav-link" type="button" data-section="history">Order History</button></li>
-      <li><button class="nav-link" type="button" data-section="tracking">Tracking</button></li>
-      <li><button class="nav-link" type="button" data-section="profile">Profile</button></li>
-      <li><button class="nav-logout" type="button" id="logoutBtn">Logout</button></li>
-    </ul>
-  </nav>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <button class="btn btn--outline nav-logout" type="button" id="logoutBtn">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-logout" /></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
 
-  <div class="dashboard-container">
+  <main class="app-main dash-main">
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-truck" /></svg>
+          Vendor workspace
+        </span>
+        <h1>Your pickup <em>board.</em></h1>
+        <p class="lede">
+          Review incoming requests, accept the ones that fit your route, and
+          keep every payout transparent.
+        </p>
+      </div>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+          Verified vendor
+        </span>
+        <span class="chip">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+          9 AM – 7 PM
+        </span>
+      </div>
+    </div>
 
-    <!-- Orders Section -->
-    <section id="orders" class="page-section active">
-      <h2>📦 New Orders</h2>
-      <p class="section-hint">Orders placed by customers appear here instantly.</p>
+    <div class="dash-stats" data-reveal-group>
+      <div class="stat-card">
+        <span class="icon-tile" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-box" /></svg>
+        </span>
+        <div>
+          <strong id="statNew">0</strong>
+          <span>New requests</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="icon-tile icon-tile--gold" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-check" /></svg>
+        </span>
+        <div>
+          <strong id="statAccepted">0</strong>
+          <span>Accepted pickups</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="icon-tile icon-tile--ink" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-wallet" /></svg>
+        </span>
+        <div>
+          <strong>₹<span id="statPayout">0</span></strong>
+          <span>Payouts scheduled</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="dash-tabs" aria-label="Dashboard sections">
+      <button class="nav-link active" type="button" data-section="orders">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-box" /></svg>
+        Orders
+      </button>
+      <button class="nav-link" type="button" data-section="history">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+        Order history
+      </button>
+      <button class="nav-link" type="button" data-section="tracking">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-pin" /></svg>
+        Live tracking
+      </button>
+      <button class="nav-link" type="button" data-section="profile">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-user" /></svg>
+        Profile
+      </button>
+    </nav>
+
+    <section id="orders" class="page-section active" aria-labelledby="orders-title">
+      <div class="section-bar">
+        <div>
+          <h2 class="section-title" id="orders-title">New requests</h2>
+          <p class="section-sub">Orders placed by customers appear here instantly.</p>
+        </div>
+        <span class="badge badge--new" id="newCountBadge">0 waiting</span>
+      </div>
       <div class="orders-grid" id="newOrdersGrid"></div>
       <p class="empty-state" id="newOrdersEmpty" hidden>No new orders right now. New pickups will appear here.</p>
     </section>
 
-    <!-- Live tracking -->
-    <section id="tracking" class="page-section">
-      <h2>📍 Live Vendor Tracking</h2>
-      <p class="section-hint" id="mapStatus" role="status" aria-live="polite">Loading map…</p>
-      <div id="map"></div>
-    </section>
-
-    <!-- Order History Section -->
-    <section id="history" class="page-section">
-      <h2>📜 Order History</h2>
+    <section id="history" class="page-section" aria-labelledby="history-title">
+      <div class="section-bar">
+        <div>
+          <h2 class="section-title" id="history-title">Order history</h2>
+          <p class="section-sub">Accepted and rejected requests, kept for your records.</p>
+        </div>
+      </div>
       <div class="orders-grid" id="historyGrid"></div>
       <p class="empty-state" id="historyEmpty" hidden>Accepted and rejected orders will be listed here.</p>
     </section>
 
-    <!-- Profile Section -->
-    <section id="profile" class="page-section">
-      <h2>👤 Vendor Profile</h2>
-      <div class="profile-card">
-        <p><b>Business:</b> Scrap Vendor Pvt Ltd</p>
-        <p><b>Location:</b> New Delhi</p>
-        <p><b>Contact:</b> +91 98765 43210</p>
-        <p><b>Signed in as:</b> <span id="profileEmail">Guest vendor</span></p>
-        <p><b>Coverage:</b> Doorstep pickups, 9 AM – 7 PM</p>
+    <section id="tracking" class="page-section" aria-labelledby="tracking-title">
+      <div class="section-bar">
+        <div>
+          <h2 class="section-title" id="tracking-title">Live vendor location</h2>
+          <p class="section-sub" id="mapStatus" role="status" aria-live="polite">Loading map…</p>
+        </div>
+        <span class="badge badge--accepted">
+          <span class="live-dot" aria-hidden="true"></span>
+          Live
+        </span>
+      </div>
+      <div class="map-frame">
+        <div id="map"></div>
       </div>
     </section>
-  </div>
+
+    <section id="profile" class="page-section" aria-labelledby="profile-title">
+      <div class="section-bar">
+        <div>
+          <h2 class="section-title" id="profile-title">Vendor profile</h2>
+          <p class="section-sub">Your business details and coverage area.</p>
+        </div>
+      </div>
+      <div class="profile-card panel">
+        <div class="profile-head">
+          <div class="profile-avatar" aria-hidden="true">
+            <svg class="icon"><use href="../../assets/images/icons.svg#i-user" /></svg>
+          </div>
+          <div>
+            <h3>Scrap Vendor Pvt Ltd</h3>
+            <p>New Delhi · Doorstep pickups</p>
+          </div>
+          <span class="badge badge--accepted">Verified</span>
+        </div>
+        <dl class="summary-list">
+          <div class="summary-row">
+            <dt>Contact</dt>
+            <dd>+91 98765 43210</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Coverage</dt>
+            <dd>Doorstep pickups, 9 AM – 7 PM</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Signed in as</dt>
+            <dd><span id="profileEmail">Guest vendor</span></dd>
+          </div>
+          <div class="summary-row">
+            <dt>Payment</dt>
+            <dd><a href="payment.html">Open payment desk</a></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../../assets/js/pages/vendor-dashboard.js" defer></script>
+  <script src="../../assets/js/motion.js" defer></script>
 </body>
 </html>

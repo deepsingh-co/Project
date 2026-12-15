@@ -2,36 +2,176 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Scrap Pickup - Time Slot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Schedule a pickup — Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/schedule-pickup.css" />
 </head>
-<body>
-  <div class="glass-card">
-    <a class="back-link" href="scrap-selection.html">← Back to scrap selection</a>
-    <h1>📦 Schedule Your Pickup</h1>
-    <p class="amount">Total: ₹<span id="amountDisplay">0</span> (incl. ₹10 service)</p>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="icon-btn" href="scrap-selection.html" aria-label="Back to scrap selection">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
+        </a>
+      </div>
+    </div>
+  </header>
 
-    <label for="pickupDate">📅 Select Date:</label>
-    <input type="date" id="pickupDate" class="input-date" required />
+  <main class="app-main schedule-main">
+    <nav class="flow-steps" aria-label="Order progress">
+      <a class="flow-step is-done" href="scrap-selection.html"><b>1</b> Select scrap</a>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-active"><b>2</b> Schedule</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>3</b> Confirm</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step"><b>4</b> Track</span>
+    </nav>
 
-    <h2>Choose a Time Slot</h2>
-    <div class="slots-container" role="group" aria-label="Pickup time slot">
-      <button type="button" class="slot-card" aria-pressed="false">9:00 - 11:00 AM</button>
-      <button type="button" class="slot-card" aria-pressed="false">11:00 - 1:00 PM</button>
-      <button type="button" class="slot-card" aria-pressed="false">1:00 - 3:00 PM</button>
-      <button type="button" class="slot-card" aria-pressed="false">3:00 - 5:00 PM</button>
-      <button type="button" class="slot-card" aria-pressed="false">5:00 - 7:00 PM</button>
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-calendar" /></svg>
+          Step 2 · Pick a window
+        </span>
+        <h1>Choose a time that <em>suits you.</em></h1>
+        <p class="lede">
+          Pick a date, a two-hour window, and confirm where we should come.
+          Your vendor will arrive inside the slot — no waiting around all day.
+        </p>
+      </div>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+          2-hour windows
+        </span>
+        <span class="chip">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-pin" /></svg>
+          Doorstep pickup
+        </span>
+      </div>
     </div>
 
-    <label class="sr-only" for="pickupAddress">Pickup address</label>
-    <textarea id="pickupAddress" class="address-box" placeholder="Enter your full pickup address" rows="3" autocomplete="street-address"></textarea>
+    <div class="schedule-grid">
+      <section class="schedule-panel panel" data-reveal>
+        <div class="panel-head">
+          <div>
+            <h2>Pickup details</h2>
+            <p class="section-sub">All fields are required to confirm the booking.</p>
+          </div>
+          <span class="icon-tile" aria-hidden="true">
+            <svg class="icon"><use href="../../assets/images/icons.svg#i-truck" /></svg>
+          </span>
+        </div>
 
-    <p id="slotStatus" class="slot-status" role="status" aria-live="polite"></p>
-    <button type="button" class="proceed-btn" onclick="confirmSlot()">Confirm & Continue</button>
-  </div>
+        <div class="form">
+          <div class="field">
+            <label for="pickupDate">Pickup date</label>
+            <input type="date" id="pickupDate" class="input-date" required />
+          </div>
+
+          <fieldset class="slot-fieldset">
+            <legend>Choose a time slot</legend>
+            <div class="slots-container" role="group" aria-label="Pickup time slot">
+              <button type="button" class="slot-card" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+                <span>9:00 - 11:00 AM</span>
+              </button>
+              <button type="button" class="slot-card" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+                <span>11:00 - 1:00 PM</span>
+              </button>
+              <button type="button" class="slot-card" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+                <span>1:00 - 3:00 PM</span>
+              </button>
+              <button type="button" class="slot-card" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+                <span>3:00 - 5:00 PM</span>
+              </button>
+              <button type="button" class="slot-card" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+                <span>5:00 - 7:00 PM</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="pickupAddress">Pickup address</label>
+            <textarea id="pickupAddress" class="address-box" placeholder="Flat / house number, street, area, city, PIN" rows="3" autocomplete="street-address"></textarea>
+            <p class="field-hint">Include a landmark if it helps the vendor find you faster.</p>
+          </div>
+
+          <p id="slotStatus" class="status-line" role="status" aria-live="polite"></p>
+
+          <button type="button" class="btn btn--block proceed-btn" onclick="confirmSlot()">
+            Confirm pickup
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+          </button>
+        </div>
+      </section>
+
+      <aside class="schedule-aside">
+        <div class="amount panel panel--cream" data-reveal>
+          <span class="amount-kicker">Estimated payout</span>
+          <p class="amount-value">₹<span id="amountDisplay">0.00</span></p>
+          <p class="amount-note">Includes the ₹10 service charge. Final weight is verified at pickup.</p>
+          <div class="amount-meta">
+            <span class="chip">
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-wallet" /></svg>
+              UPI / cash
+            </span>
+            <span class="chip">
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+              Insured pickup
+            </span>
+          </div>
+        </div>
+
+        <div class="panel" data-reveal>
+          <h2 class="section-title">What happens next</h2>
+          <ul class="check-list next-list">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+              A verified vendor accepts your pickup request.
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+              You can follow their approach on the live map.
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+              They weigh, confirm, and pay you on the spot.
+            </li>
+          </ul>
+          <hr class="divider" />
+          <p class="small muted">
+            Need to change something? Go back to
+            <a href="scrap-selection.html">your scrap selection</a> before confirming.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
   <script src="../../assets/js/pages/schedule-pickup.js"></script>
+  <script src="../../assets/js/motion.js"></script>
 </body>
 </html>

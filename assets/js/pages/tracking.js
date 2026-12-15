@@ -23,6 +23,26 @@
   const customerLng = Number.isFinite(savedLng) ? savedLng : 77.1025;
   const address = localStorage.getItem("pickupAddress") || localStorage.getItem("pickupNote");
 
+  let order = null;
+  try {
+    order = JSON.parse(localStorage.getItem("scrapuncle.lastOrder") || "null");
+  } catch (error) {
+    order = null;
+  }
+
+  const setText = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  };
+  const amount = Number(order?.amount ?? (localStorage.getItem("scrapAmount") || 0));
+  setText("trackingOrderId", order?.id || "—");
+  setText(
+    "trackingSlot",
+    order?.time || localStorage.getItem("pickupTime") || "Not selected"
+  );
+  setText("trackingAddress", address || "Not provided");
+  setText("trackingAmount", amount > 0 ? `₹${amount.toFixed(2)}` : "—");
+
   const map = L.map("map").setView([customerLat, customerLng], 13);
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -32,7 +52,7 @@
 
   L.marker([customerLat, customerLng])
     .addTo(map)
-    .bindPopup(address ? `📦 Pickup: ${address}` : "📦 Customer pickup location")
+    .bindPopup(address ? `Pickup: ${address}` : "Customer pickup location")
     .openPopup();
 
   const vendorIcon = L.icon({
@@ -68,7 +88,7 @@
       if (!vendorMarker) {
         vendorMarker = L.marker([lat, lng], { icon: vendorIcon })
           .addTo(map)
-          .bindPopup("🚚 Pickup partner (live)")
+          .bindPopup("Pickup partner (live)")
           .openPopup();
         setStatus("Live location connected.", "success");
       } else {

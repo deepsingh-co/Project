@@ -29,12 +29,49 @@ function setStatus(message, state) {
   status.dataset.state = state || "";
 }
 
+function renderCart() {
+  const list = document.getElementById("cartItems");
+  if (!list) return;
+
+  list.replaceChildren();
+  const items = readCart();
+
+  if (!items.length) {
+    const empty = document.createElement("li");
+    empty.className = "cart-empty";
+    empty.textContent = "No scrap added yet. Start with a material above.";
+    list.append(empty);
+    return;
+  }
+
+  items.forEach((item) => {
+    const row = document.createElement("li");
+    row.className = "cart-item";
+
+    const copy = document.createElement("span");
+    copy.className = "cart-item-copy";
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+    const meta = document.createElement("small");
+    meta.textContent = `${item.weight} kg × ₹${Number(item.rate).toFixed(2)}/kg`;
+    copy.append(name, meta);
+
+    const cost = document.createElement("span");
+    cost.className = "cart-item-cost";
+    cost.textContent = `₹${Number(item.cost).toFixed(2)}`;
+
+    row.append(copy, cost);
+    list.append(row);
+  });
+}
+
 function addItem(item) {
   const items = readCart();
   items.push(item);
   writeCart(items);
   itemTotal += item.cost;
   updateTotals();
+  renderCart();
   setStatus(`${item.name} added — ${item.weight} kg for ₹${item.cost.toFixed(2)}.`, "success");
 }
 
@@ -55,14 +92,14 @@ function addToCart(button) {
   addItem({ name, weight, rate, cost });
 
   input.value = "";
-  button.textContent = "Added ✓";
+  button.textContent = "Added";
   button.disabled = true;
-  button.style.backgroundColor = "#9ca3af";
+  button.classList.add("is-added");
 
   window.setTimeout(() => {
     button.textContent = "Add";
     button.disabled = false;
-    button.style.backgroundColor = "";
+    button.classList.remove("is-added");
   }, 2200);
 }
 
@@ -90,12 +127,17 @@ function addCustomScrap() {
 
 function updateTotals() {
   const itemNode = document.getElementById("itemTotal");
+  const serviceNode = document.getElementById("serviceCharge");
   const grandNode = document.getElementById("grandTotal");
+  const service = itemTotal > 0 ? SERVICE_CHARGE : 0;
+  const grandTotal = itemTotal + service;
+
   if (itemNode) itemNode.textContent = itemTotal.toFixed(2);
-  if (grandNode) grandNode.textContent = (itemTotal + SERVICE_CHARGE).toFixed(2);
+  if (serviceNode) serviceNode.textContent = service.toFixed(2);
+  if (grandNode) grandNode.textContent = grandTotal.toFixed(2);
 
   try {
-    localStorage.setItem("scrapAmount", (itemTotal + SERVICE_CHARGE).toFixed(2));
+    localStorage.setItem("scrapAmount", grandTotal.toFixed(2));
   } catch (error) {
     /* Storage is optional. */
   }
@@ -116,6 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const items = readCart();
   itemTotal = items.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
   updateTotals();
+  renderCart();
   if (items.length) {
     setStatus(`Cart restored — ${items.length} item${items.length === 1 ? "" : "s"} saved.`, "success");
   }

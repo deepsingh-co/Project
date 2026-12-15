@@ -2,43 +2,112 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Scrap Uncle - Choose Role</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Choose your role — Scrap Uncle</title>
   <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
   <link rel="stylesheet" href="../assets/css/pages/role-selection.css" />
 </head>
-<body>
-  <!-- Sticky Navbar -->
-<nav class="navbar">
-  <div class="nav-left">
-    <h2>♻ Scrap <span>Uncle</span></h2>
-  </div>
-  <div class="nav-right">
-    <a href="../index.html">Home</a>
-    <a href="about.html">About</a>
-    <a href="contact.html">Contact</a>
-  </div>
-</nav>
-
-  <div class="role-container">
-    <div class="brand-header">
-      <h1>♻ Scrap <span>Uncle</span></h1>
-      <p>Select your role to continue</p>
-    </div>
-
-    <div class="role-cards">
-      <div class="role-card" role="button" tabindex="0" onclick="selectRole('customer')" onkeydown="handleRoleKey(event, 'customer')" aria-label="Continue as a customer">
-        <img src="../assets/images/role-customer.svg" alt="" />
-        <h3>Customer</h3>
-      </div>
-      <div class="role-card" role="button" tabindex="0" onclick="selectRole('vendor')" onkeydown="handleRoleKey(event, 'vendor')" aria-label="Continue as a vendor">
-        <img src="../assets/images/role-vendor.svg" alt="" />
-        <h3>Vendor</h3>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="icon-btn" href="../index.html" aria-label="Back to home">
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-arrow-left" /></svg>
+        </a>
       </div>
     </div>
-  </div>
+  </header>
+
+  <main class="app-main role-main">
+    <div class="role-hero">
+      <div class="role-intro" data-reveal>
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-spark" /></svg>
+          Start here
+        </span>
+        <h1>Pick a side.<br /><em>Both win.</em></h1>
+        <p class="lede">
+          Households turn clutter into cash. Vendors get clean, sorted supply.
+          Choose how you want to use Scrap Uncle — you can switch later.
+        </p>
+        <ul class="check-list role-checks">
+          <li>
+            <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-check" /></svg>
+            Free doorstep pickups, no pickup fee.
+          </li>
+          <li>
+            <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-check" /></svg>
+            Transparent per-kg rates quoted up front.
+          </li>
+          <li>
+            <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-check" /></svg>
+            Paid on the spot, before the van leaves.
+          </li>
+        </ul>
+      </div>
+
+      <div class="role-cards" data-reveal-group>
+        <div class="role-card role-card--customer" role="button" tabindex="0"
+             onclick="selectRole('customer')" onkeydown="handleRoleKey(event, 'customer')"
+             aria-label="Continue as a customer">
+          <div class="role-card-top">
+            <span class="chip chip--green">For households</span>
+            <span class="role-arrow" aria-hidden="true">
+              <svg class="icon"><use href="../assets/images/icons.svg#i-arrow" /></svg>
+            </span>
+          </div>
+          <div class="role-art">
+            <img src="../assets/images/role-customer.svg" alt="" />
+          </div>
+          <h2>I have scrap to sell</h2>
+          <p>Estimate in seconds, book a two-hour window, and get paid at your door.</p>
+          <span class="role-cta">Continue as customer</span>
+        </div>
+
+        <div class="role-card role-card--vendor" role="button" tabindex="0"
+             onclick="selectRole('vendor')" onkeydown="handleRoleKey(event, 'vendor')"
+             aria-label="Continue as a vendor">
+          <div class="role-card-top">
+            <span class="chip">For recyclers</span>
+            <span class="role-arrow" aria-hidden="true">
+              <svg class="icon"><use href="../assets/images/icons.svg#i-arrow" /></svg>
+            </span>
+          </div>
+          <div class="role-art">
+            <img src="../assets/images/role-vendor.svg" alt="" />
+          </div>
+          <h2>I collect scrap</h2>
+          <p>See nearby pickups, accept the ones that fit your route, and pay fairly.</p>
+          <span class="role-cta">Continue as vendor</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="role-strip" data-reveal>
+      <span><b>12K+</b> pickups completed</span>
+      <span><b>149 t</b> kept out of landfill</span>
+      <span><b>4.9 ★</b> average rating</span>
+      <span><b>24</b> cities served</span>
+    </div>
+  </main>
 
   <script src="../assets/js/pages/role-selection.js"></script>
+  <script src="../assets/js/motion.js"></script>
 </body>
 </html>

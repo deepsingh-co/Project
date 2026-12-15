@@ -20,6 +20,13 @@ function setStatus(message, state) {
   status.dataset.state = state || "";
 }
 
+function currentOrder() {
+  const last = readJSON("scrapuncle.lastOrder", null);
+  if (last) return last;
+  const orders = readJSON("scrapuncle.orders", []);
+  return Array.isArray(orders) && orders.length ? orders[0] : null;
+}
+
 function openTab(tabId) {
   const tabs = document.querySelectorAll(".tab");
   const contents = document.querySelectorAll(".tab-content");
@@ -34,7 +41,7 @@ function openTab(tabId) {
 }
 
 function markOrderPaid(method) {
-  const order = readJSON("scrapuncle.lastOrder", null);
+  const order = currentOrder();
   if (!order) return;
   order.payment = { method, status: "paid-demo", at: new Date().toISOString() };
   try {
@@ -74,9 +81,9 @@ function payWithRazorpay(type) {
     description: type,
     handler(response) {
       markOrderPaid(type);
-      setStatus(`✅ ${type} successful. Payment ID: ${response.razorpay_payment_id}`, "success");
+      setStatus(`${type} successful. Payment ID: ${response.razorpay_payment_id}`, "success");
     },
-    theme: { color: "#0072ff" },
+    theme: { color: "#1fc45f" },
   });
 
   checkout.on("payment.failed", (response) => {
@@ -87,7 +94,7 @@ function payWithRazorpay(type) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const order = readJSON("scrapuncle.lastOrder", null);
+  const order = currentOrder();
   const stored = Number(localStorage.getItem("scrapAmount") || 0);
   payableAmount = Number(order?.amount) || stored || 500;
 

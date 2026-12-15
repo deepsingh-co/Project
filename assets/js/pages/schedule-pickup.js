@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       slot.classList.add("selected");
       slot.setAttribute("aria-pressed", "true");
-      selectedSlot = slot.textContent.trim();
+      selectedSlot = (slot.querySelector("span")?.textContent || slot.textContent).trim();
       setStatus("");
     });
   });

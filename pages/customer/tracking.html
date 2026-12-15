@@ -1,30 +1,152 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vendor Live Tracking</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Live pickup tracking — Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../../assets/css/pages/tracking.css">
-  <!-- Leaflet CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-<!-- Routing Machine CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css"/>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
+  <link rel="stylesheet" href="../../assets/css/pages/tracking.css" />
 </head>
-<body>
-  <div class="tracking-container">
-    <a class="back-link" href="order-confirmation.html">← Back to order</a>
-    <h1>📍 Live Pickup Tracking</h1>
-    <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite">Loading map…</p>
-    <div id="map"></div>
-  </div>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="icon-btn" href="order-confirmation.html" aria-label="Back to order">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
+        </a>
+      </div>
+    </div>
+  </header>
 
-  <!-- Leaflet JS -->
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-<!-- Routing Machine JS -->
-<script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+  <main class="app-main tracking-main">
+    <nav class="flow-steps" aria-label="Order progress">
+      <span class="flow-step is-done"><b>1</b> Select scrap</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-done"><b>2</b> Schedule</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-done"><b>3</b> Confirm</span>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <span class="flow-step is-active"><b>4</b> Track</span>
+    </nav>
 
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-pin" /></svg>
+          Step 4 · Live
+        </span>
+        <h1>Follow the pickup, <em>live.</em></h1>
+        <p class="lede">
+          Your pickup partner shares their location while they head to you.
+          The route updates automatically — permission is optional.
+        </p>
+      </div>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-truck" /></svg>
+          Live route
+        </span>
+        <span class="chip">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+          Verified vendor
+        </span>
+      </div>
+    </div>
+
+    <div class="tracking-grid">
+      <section class="map-panel panel" data-reveal>
+        <div class="map-head">
+          <div>
+            <h2 class="section-title">On the map</h2>
+            <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite">Loading map…</p>
+          </div>
+          <span class="badge badge--accepted">
+            <span class="live-dot" aria-hidden="true"></span>
+            Live
+          </span>
+        </div>
+        <div class="map-frame">
+          <div id="map"></div>
+        </div>
+      </section>
+
+      <aside class="tracking-aside">
+        <div class="panel" data-reveal>
+          <div class="panel-head">
+            <div>
+              <h2>Pickup details</h2>
+              <p class="section-sub">What your partner is arriving for.</p>
+            </div>
+            <span class="icon-tile" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-calendar" /></svg>
+            </span>
+          </div>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>Order</dt>
+              <dd id="trackingOrderId">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Slot</dt>
+              <dd id="trackingSlot">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Address</dt>
+              <dd id="trackingAddress">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Payout</dt>
+              <dd id="trackingAmount">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="panel panel--cream" data-reveal>
+          <h2 class="section-title">Pickup journey</h2>
+          <ol class="track-steps">
+            <li class="is-done">
+              <span class="track-dot" aria-hidden="true"></span>
+              <div><strong>Order placed</strong><p>Your slot is reserved.</p></div>
+            </li>
+            <li class="is-active">
+              <span class="track-dot" aria-hidden="true"></span>
+              <div><strong>Partner on the way</strong><p>Watch the live route above.</p></div>
+            </li>
+            <li>
+              <span class="track-dot" aria-hidden="true"></span>
+              <div><strong>Weigh &amp; pay</strong><p>Final amount settles at the door.</p></div>
+            </li>
+          </ol>
+          <a class="btn btn--outline btn--block mt-3" href="order-confirmation.html">
+            Back to order
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
+          </a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
   <script src="../../assets/js/pages/tracking.js"></script>
+  <script src="../../assets/js/motion.js"></script>
 </body>
 </html>

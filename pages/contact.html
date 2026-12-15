@@ -1,54 +1,159 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Us - Recyo</title>
-    <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/pages/contact.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>Contact — Scrap Uncle</title>
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <link rel="stylesheet" href="../assets/css/app.css" />
+  <link rel="stylesheet" href="../assets/css/pages/contact.css" />
 </head>
-<body>
-    <div class="contact-container">
-        <div class="contact-card">
-            <h1>📞 Contact Us</h1>
-            <p class="subtitle">We’d love to hear from you! Fill out the form below and we’ll get back to you.</p>
-            
-            <form id="contactForm">
-                <div class="input-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" placeholder="Enter your full name" required>
-                </div>
+<body class="app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" aria-label="Primary">
+        <a href="../index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="contact.html" aria-current="page">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="btn" href="role-selection.html">
+          Get started
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-arrow" /></svg>
+        </a>
+      </div>
+    </div>
+  </header>
 
-                <div class="input-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" placeholder="Enter your email" required>
-                </div>
-
-                <div class="input-group">
-                    <label for="message">Message</label>
-                    <textarea id="message" placeholder="Type your message here..." required></textarea>
-                </div>
-
-                <button type="submit" class="btn-submit">Send Message</button>
-            </form>
-        </div>
-
-        <div class="contact-info">
-            <h2>📍 Our Office</h2>
-            <p>123 Theem College , Boisar, Mumbai India</p>
-            <p>📧 support@recyo.com</p>
-            <p>📱 +91 9653203776</p>
-
-            <iframe
-             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3754.3627587373016!2d72.78505817499631!3d19.782210981573296!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be71ebb9116e5c5%3A0xe33b4d6900b0671c!2sTheem%20College%20of%20Engineering!5e0!3m2!1sen!2sin!4v1755409369149!5m2!1sen!2sin"
-              width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade">
-
-            </iframe>
-        </div>
+  <main class="app-main contact-main">
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-message" /></svg>
+          Contact
+        </span>
+        <h1>Let’s talk <em>scrap.</em></h1>
+        <p class="lede">
+          Questions about a pickup, a payout, or partnering with us? Send a note
+          and the team will get back to you — usually the same day.
+        </p>
+      </div>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-clock" /></svg>
+          Mon–Sat · 9 AM – 7 PM
+        </span>
+      </div>
     </div>
 
-    <script src="../assets/js/pages/contact.js"></script>
+    <div class="contact-grid">
+      <section class="contact-card panel" data-reveal>
+        <div class="panel-head">
+          <div>
+            <h2>Send a message</h2>
+            <p class="section-sub">Tell us what you need and we’ll take it from there.</p>
+          </div>
+          <span class="icon-tile" aria-hidden="true">
+            <svg class="icon"><use href="../assets/images/icons.svg#i-mail" /></svg>
+          </span>
+        </div>
+
+        <form id="contactForm" class="form">
+          <div class="form-row">
+            <div class="field">
+              <label for="name">Full name</label>
+              <input type="text" id="name" placeholder="Your name" autocomplete="name" required />
+            </div>
+            <div class="field">
+              <label for="email">Email address</label>
+              <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message" placeholder="How can we help?" rows="5" required></textarea>
+          </div>
+          <button type="submit" class="btn submit-btn">
+            Send message
+            <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-arrow" /></svg>
+          </button>
+          <p id="contactStatus" class="status-line" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <aside class="contact-aside">
+        <div class="panel panel--cream" data-reveal>
+          <h2 class="section-title">Reach us directly</h2>
+          <ul class="contact-details">
+            <li>
+              <span class="icon-tile" aria-hidden="true">
+                <svg class="icon"><use href="../assets/images/icons.svg#i-pin" /></svg>
+              </span>
+              <div>
+                <span>Office</span>
+                <strong>Theem College, Boisar, Maharashtra 401501</strong>
+              </div>
+            </li>
+            <li>
+              <span class="icon-tile icon-tile--gold" aria-hidden="true">
+                <svg class="icon"><use href="../assets/images/icons.svg#i-mail" /></svg>
+              </span>
+              <div>
+                <span>Email</span>
+                <a href="mailto:hello@scrapuncle.in">hello@scrapuncle.in</a>
+              </div>
+            </li>
+            <li>
+              <span class="icon-tile icon-tile--ink" aria-hidden="true">
+                <svg class="icon"><use href="../assets/images/icons.svg#i-phone" /></svg>
+              </span>
+              <div>
+                <span>Phone</span>
+                <a href="tel:+919653203776">+91 96532 03776</a>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="contact-map panel" data-reveal>
+          <div class="panel-head">
+            <div>
+              <h2>Find the office</h2>
+              <p class="section-sub">Theem College, Boisar — walk-ins welcome.</p>
+            </div>
+          </div>
+          <div class="map-frame">
+            <div id="contactMap"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <a class="brand-lockup" href="../index.html">
+        <img class="brand-logo" src="../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <span>© <span id="year">2026</span> Scrap Uncle. Built for a cleaner tomorrow.</span>
+      <span><a href="about.html">About</a> · <a href="role-selection.html">Get started</a></span>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../assets/js/pages/contact.js"></script>
+  <script src="../assets/js/motion.js"></script>
 </body>
 </html>

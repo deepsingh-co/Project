@@ -17,7 +17,7 @@
 
 ## 📖 Overview
 
-**Scrap Uncle** (also branded as **Recyo** on a few pages) is a front-end web application that makes selling scrap simple. Customers estimate their scrap value, book a convenient pickup slot, and get paid at their doorstep — while verified vendors receive quality supply and help keep waste out of landfills.
+**Scrap Uncle** is a front-end web application that makes selling scrap simple. Customers estimate their scrap value, book a convenient pickup slot, and get paid at their doorstep — while verified vendors receive quality supply and help keep waste out of landfills.
 
 The project is built with plain **HTML, CSS, and JavaScript** — no frameworks, no bundler, no backend. Order details are passed between pages using `localStorage`, and the UI is enhanced with GSAP animations, Leaflet maps, and a Razorpay checkout demo.
 
@@ -29,7 +29,8 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 
 ### Customer
 - **Marketing landing page** with a live pickup-estimate card, an interactive four-step pickup workflow (click, keyboard, and timed autoplay), a platform overview, impact counters, and verified customer reviews. Motion is progressive enhancement: GSAP scroll effects layer on top of a fully usable static page, and the workflow pauses on hover/focus and respects reduced-motion preferences.
-- **Colour themes** — the landing header opens a seven-swatch palette picker with Cobalt, Teal, Forest, Olive, Copper, Burgundy, and Slate options. Each choice retints the page background and surfaces along with accents, borders, and charts, so the whole landing page shifts hue while staying dark and readable. Selection is remembered in `localStorage`; inner pages keep their own styling.
+- **Colour themes** — the landing header opens a seven-palette picker built on a cream/paper/ink base: **Meadow** (the default reference green), Sage, Terracotta, Ochre, Lagoon, Plum, and Ink. Each choice retints the page background, surfaces, accents, borders, and charts while staying legible and tactile. Selection is remembered in `localStorage`.
+- **Reference visual language** — heavy Poppins display type, uppercase letter-spaced labels, thin-line local SVG icons, pill buttons, large-radius paper cards, circular icon buttons, and scroll-reveal/tilt/count-up motion. Inner pages share the same theme through `assets/css/theme.css` and `assets/css/app.css`.
 - **Role-based entry** — choose Customer or Vendor.
 - **Demo login / signup** — both forms validate input, save a role-aware session in `localStorage`, and redirect customers to scrap selection and vendors to the dashboard.
 - **Scrap selection** with per-kg pricing:
@@ -53,10 +54,10 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 - **Vendor payment page** with UPI, card, wallet, and cash-on-delivery tabs. It uses the saved order amount and falls back to a clearly labelled demo payment when no Razorpay key is configured.
 
 ### General
-- About page with animated, glass-style sections.
-- Contact page with form validation and an embedded Google Map.
-- Fully responsive layouts using Poppins and a dark navy/green/indigo eco theme.
-- Accessible navigation with a skip link, keyboard-operable workflow tabs, visible focus states, and `prefers-reduced-motion` support.
+- About page with editorial split hero, floating trust badges, and scroll-triggered counters in the same cream/meadow system.
+- Contact page with form validation and a keyless Leaflet/OpenStreetMap office map.
+- Fully responsive, accessible layouts using Poppins and the cream/paper/meadow-green reference palette.
+- Accessible navigation with a skip link, keyboard-operable tabs, visible focus states, and `prefers-reduced-motion` support.
 
 ---
 
@@ -65,12 +66,12 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 | Layer | Technology |
 |-------|------------|
 | Structure | HTML5 |
-| Styling | CSS3 (custom properties, flexbox, grid, glassmorphism) |
+| Styling | CSS3 (shared design tokens, flexbox, grid, layered landing retheme) |
 | Logic | Vanilla JavaScript (ES6) |
-| Animation | [GSAP](https://gsap.com/) + ScrollTrigger (CDN) |
+| Animation | [GSAP](https://gsap.com/) + ScrollTrigger (CDN) on the landing page, plus `assets/js/motion.js` for reveals, counters, and tilt |
 | Maps | [Leaflet](https://leafletjs.com/) + [Leaflet Routing Machine](https://www.liedman.net/leaflet-routing-machine/) with OpenStreetMap tiles |
 | Payments | [Razorpay Checkout](https://razorpay.com/) (optional demo integration) |
-| Fonts / Icons | Google Fonts (Poppins), local SVG illustrations in `assets/images/` |
+| Fonts / Icons | Google Fonts (Poppins), local line-icon sprite (`assets/images/icons.svg`), and local SVG illustrations |
 | State | Browser `localStorage` |
 
 No `npm install`, no build step — just serve the project folder in a browser.
@@ -100,9 +101,12 @@ Project/
 │       └── payment.html                # Vendor payment page (Razorpay demo)
 ├── assets/
 │   ├── css/
+│   │   ├── theme.css                   # Shared tokens, type, buttons, fields, motion
+│   │   ├── app.css                     # Inner-page shell, flow steps, panels, badges, map frame
 │   │   └── pages/
-│   │       ├── role-selection.css
 │   │       ├── landing.css
+│   │       ├── landing-reference.css   # Reference palette/type/motion layer for the landing page
+│   │       ├── role-selection.css
 │   │       ├── about.css
 │   │       ├── contact.css
 │   │       ├── auth.css
@@ -113,10 +117,10 @@ Project/
 │   │       ├── vendor-dashboard.css
 │   │       └── vendor-payment.css
 │   ├── js/
+│   │   ├── motion.js                   # Reveals, count-ups, pointer tilt (shared)
 │   │   └── pages/
 │   │       ├── role-selection.js
 │   │       ├── landing.js
-│   │       ├── about.js
 │   │       ├── contact.js
 │   │       ├── auth.js
 │   │       ├── scrap-selection.js
@@ -126,7 +130,12 @@ Project/
 │   │       ├── vendor-dashboard.js
 │   │       └── vendor-payment.js
 │   └── images/
+│       ├── icons.svg                   # Thin-line SVG sprite used across inner pages
+│       ├── logo-mark.svg
 │       ├── scrap-uncle-poster.png
+│       ├── scrap-paper.svg / scrap-plastic.svg / scrap-metal.svg
+│       ├── customer-review.svg / vendor-collection.svg / role-customer.svg / role-vendor.svg
+│       ├── vendor-marker.svg
 │       └── favicon.svg
 ├── .editorconfig
 ├── .gitignore
@@ -178,7 +187,7 @@ http://localhost:5500/
 |---------|-------|------------|
 | Razorpay | `assets/js/pages/vendor-payment.js` | Replace `YOUR_KEY_HERE` with your Razorpay test key. Without a key the page records a clearly labelled demo payment using the current order amount. |
 
-Both maps use OpenStreetMap tiles and need **no API key**.
+All maps use OpenStreetMap tiles and need **no API key**.
 
 > An internet connection is required for CDN assets (fonts, icons, images, GSAP, Leaflet, Razorpay).
 
