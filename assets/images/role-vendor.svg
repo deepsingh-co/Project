@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Vendor</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecfdf5"/>
+      <stop offset="1" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <linearGradient id="van" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="176" fill="#ffffff" opacity="0.55"/>
+  <path d="M150 268h150c14 0 26 6 35 17l26 32H150Z" fill="url(#van)"/>
+  <rect x="150" y="220" width="132" height="58" rx="10" fill="#c7d2fe"/>
+  <rect x="160" y="230" width="52" height="38" rx="6" fill="#e0f2fe"/>
+  <rect x="222" y="230" width="50" height="38" rx="6" fill="#e0f2fe"/>
+  <rect x="150" y="300" width="211" height="26" rx="8" fill="#166534" opacity="0.35"/>
+  <circle cx="192" cy="336" r="28" fill="#1f2937"/>
+  <circle cx="192" cy="336" r="12" fill="#e5e7eb"/>
+  <circle cx="328" cy="336" r="28" fill="#1f2937"/>
+  <circle cx="328" cy="336" r="12" fill="#e5e7eb"/>
+  <path d="M404 132c0 40-46 94-46 94s-46-54-46-94a46 46 0 0 1 92 0Z" fill="#4338ca"/>
+  <circle cx="358" cy="130" r="18" fill="#e0e7ff"/>
+  <path d="M349 130l7 7 12-14" fill="none" stroke="#4338ca" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="230" cy="252" r="23" fill="#ffffff"/>
+  <g fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M223 245l4-7 6 12h-7"/>
+    <path d="M239 251l5 1-3 8-2-4"/>
+    <path d="M226 260h-8l4-8 2 3"/>
+  </g>
+</svg>

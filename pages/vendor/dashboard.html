@@ -6,95 +6,60 @@
   <title>Vendor Dashboard - Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="../../assets/css/pages/vendor-dashboard.css">
-  <script async
-  src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&callback=initMap">
-  </script>
 </head>
 <body>
   <!-- Navbar -->
   <nav class="navbar">
-    <h1>♻ RE <span>cyo</span></h1>
+    <h1>♻ Scrap <span>Uncle</span></h1>
     <ul>
-      <li class="active" onclick="showSection('orders')">Orders</li>
-      <li onclick="showSection('history')">Order History</li>
-      <li onclick="showSection('profile')">Profile</li>
-      <li>Logout</li>
+      <li><button class="nav-link active" type="button" data-section="orders">Orders</button></li>
+      <li><button class="nav-link" type="button" data-section="history">Order History</button></li>
+      <li><button class="nav-link" type="button" data-section="tracking">Tracking</button></li>
+      <li><button class="nav-link" type="button" data-section="profile">Profile</button></li>
+      <li><button class="nav-logout" type="button" id="logoutBtn">Logout</button></li>
     </ul>
   </nav>
 
   <div class="dashboard-container">
-    
+
     <!-- Orders Section -->
     <section id="orders" class="page-section active">
       <h2>📦 New Orders</h2>
-      <div class="orders-grid">
-        <div class="order-card">
-          <h3>Customer: Anurudh Singh</h3>
-          <p><b>Date:</b> 17 Aug 2025</p>
-          <p><b>Time Slot:</b> 10:00 AM - 12:00 PM</p>
-          <p><b>Address:</b> Connaught Place, New Delhi</p>
-          <p><b>Total Scrap Value:</b> ₹450</p>
-          <div class="actions">
-            <button class="accept">✅ Accept</button>
-            <button class="reject">❌ Reject</button>
-          </div>
-        </div>
-      </div>
-    </section>
-<!--For api call -->
-    <section id="tracking">
-      <h2>📍 Live Vendor Tracking</h2>
-      <div id="map"></div>
+      <p class="section-hint">Orders placed by customers appear here instantly.</p>
+      <div class="orders-grid" id="newOrdersGrid"></div>
+      <p class="empty-state" id="newOrdersEmpty" hidden>No new orders right now. New pickups will appear here.</p>
     </section>
 
+    <!-- Live tracking -->
+    <section id="tracking" class="page-section">
+      <h2>📍 Live Vendor Tracking</h2>
+      <p class="section-hint" id="mapStatus" role="status" aria-live="polite">Loading map…</p>
+      <div id="map"></div>
+    </section>
 
     <!-- Order History Section -->
     <section id="history" class="page-section">
       <h2>📜 Order History</h2>
-      <div class="orders-grid">
-        <div class="order-card">
-          <h3>Customer: Swayam</h3>
-          <p><b>Date:</b> 10 Aug 2025</p>
-          <p><b>Time Slot:</b> 2:00 PM - 4:00 PM</p>
-          <p><b>Address:</b> Dwarka, Boisar</p>
-          <p><b>Total Scrap Value:</b> ₹550</p>
-          <p><b>Status:</b> <span class="status completed">✅ Completed</span></p>
-        </div>
-
-        <div class="order-card">
-          <h3>Customer: Kajal</h3>
-          <p><b>Date:</b> 5 Aug 2025</p>
-          <p><b>Time Slot:</b> 11:00 AM - 1:00 PM</p>
-          <p><b>Address:</b> Rohini, Nallasopara</p>
-          <p><b>Total Scrap Value:</b> ₹300</p>
-          <p><b>Status:</b> <span class="status rejected">❌ Rejected</span></p>
-        </div>
-      </div>
+      <div class="orders-grid" id="historyGrid"></div>
+      <p class="empty-state" id="historyEmpty" hidden>Accepted and rejected orders will be listed here.</p>
     </section>
 
     <!-- Profile Section -->
     <section id="profile" class="page-section">
       <h2>👤 Vendor Profile</h2>
-      <p><b>Name:</b> Scrap Vendor Pvt Ltd</p>
-      <p><b>Location:</b> New Delhi</p>
-      <p><b>Contact:</b> +91 9876543210</p>
+      <div class="profile-card">
+        <p><b>Business:</b> Scrap Vendor Pvt Ltd</p>
+        <p><b>Location:</b> New Delhi</p>
+        <p><b>Contact:</b> +91 98765 43210</p>
+        <p><b>Signed in as:</b> <span id="profileEmail">Guest vendor</span></p>
+        <p><b>Coverage:</b> Doorstep pickups, 9 AM – 7 PM</p>
+      </div>
     </section>
   </div>
-<script>
-   function showSection(sectionId) {
-      // Hide all sections
-document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
-      // Remove active class from navbar items
-document.querySelectorAll('.navbar ul li').forEach(li => li.classList.remove('active'));
 
-      // Show selected section
-document.getElementById(sectionId).classList.add('active');
-event.target.classList.add('active');
-}
-</script>
-  <script src="../../assets/js/pages/vendor-dashboard.js" defer>
-    
-  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../../assets/js/pages/vendor-dashboard.js" defer></script>
 </body>
 </html>

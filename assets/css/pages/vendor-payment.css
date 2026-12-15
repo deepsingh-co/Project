@@ -3,23 +3,41 @@ body {
   margin: 0;
   font-family: 'Poppins', sans-serif;
   background: linear-gradient(135deg, #00c6ff, #0072ff);
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: 20px;
 }
 
 /* Card */
 .payment-card {
+  position: relative;
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(15px);
   padding: 40px;
   border-radius: 20px;
-  box-shadow: 0px 12px 40px rgba(0,0,0,0.25);
+  box-shadow: 0px 12px 40px rgba(0, 0, 0, 0.25);
   text-align: center;
-  width: 400px;
+  width: 100%;
+  max-width: 400px;
   color: #fff;
   animation: slideUp 1s ease;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 .payment-card h1 {
@@ -49,27 +67,37 @@ body {
   font-size: 30px;
 }
 
+.amount-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
 /* Tabs */
 .tabs {
   display: flex;
-  justify-content: space-between;
+  gap: 6px;
   margin-bottom: 20px;
 }
 .tab {
   flex: 1;
-  padding: 12px 10px;
+  padding: 10px 6px;
   border: none;
   border-radius: 10px;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.2);
   color: #fff;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 12px;
   transition: all 0.3s;
 }
 .tab.active {
   background: #fff;
   color: #0072ff;
   font-weight: 600;
+}
+.tab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 /* Tab Content */
@@ -88,6 +116,29 @@ input, select {
   border: none;
   outline: none;
   font-size: 14px;
+  width: 100%;
+  font-family: inherit;
+}
+
+.card-row {
+  display: flex;
+  gap: 10px;
+}
+
+.pay-status {
+  min-height: 1.5em;
+  margin: 16px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.pay-status[data-state="success"] {
+  color: #bbf7d0;
+}
+
+.pay-status[data-state="error"] {
+  color: #fecdd3;
 }
 
 /* Pay Button */

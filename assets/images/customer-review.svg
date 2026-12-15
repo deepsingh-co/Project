@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" role="img" aria-labelledby="title desc">
+  <title id="title">Customer with a box of recyclable scrap</title>
+  <desc id="desc">A customer holds a cardboard box filled with paper, a bottle and a can, with a rupee coin and a verified pickup badge.</desc>
+  <defs>
+    <linearGradient id="blob" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7f9ef"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="300" cy="252" rx="246" ry="186" fill="url(#blob)"/>
+  <circle cx="476" cy="108" r="26" fill="#fef3c7"/>
+  <circle cx="128" cy="330" r="12" fill="#bbf7d0"/>
+  <circle cx="500" cy="320" r="8" fill="#c7d2fe"/>
+
+  <!-- floating rupee coin -->
+  <g>
+    <circle cx="438" cy="196" r="36" fill="url(#coin)" stroke="#d97706" stroke-width="3"/>
+    <circle cx="438" cy="196" r="27" fill="none" stroke="#fef3c7" stroke-width="2" opacity="0.7"/>
+    <text x="438" y="209" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="700" fill="#92400e">₹</text>
+  </g>
+
+  <!-- hair / head / body -->
+  <g>
+    <rect x="259" y="158" width="22" height="20" rx="8" fill="#e8b48a"/>
+    <path d="M226 132c0-30 20-52 49-52s49 22 49 52c0 14-5 25-13 33-3-26-15-39-36-39s-33 13-36 39c-8-8-13-19-13-33Z" fill="#1f2937"/>
+    <circle cx="275" cy="128" r="41" fill="#f2c19c"/>
+    <path d="M234 121c3-24 18-41 41-41s38 17 41 41c-12-12-25-18-41-18s-29 6-41 18Z" fill="#111827"/>
+    <circle cx="262" cy="128" r="3.4" fill="#111827"/>
+    <circle cx="288" cy="128" r="3.4" fill="#111827"/>
+    <path d="M266 143c5 5 13 5 18 0" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+    <path d="M208 292v-58c0-31 22-52 67-52s67 21 67 52v58Z" fill="url(#shirt)"/>
+    <path d="M247 196c-17 0-30 12-30 28v58h26v-72c0-6 1-10 4-14Z" fill="#16a34a" opacity="0.55"/>
+    <rect x="184" y="236" width="30" height="58" rx="15" fill="#f2c19c"/>
+    <circle cx="199" cy="300" r="16" fill="#f2c19c"/>
+    <rect x="386" y="236" width="30" height="58" rx="15" fill="#f2c19c"/>
+    <circle cx="401" cy="300" r="16" fill="#f2c19c"/>
+  </g>
+
+  <!-- box -->
+  <g>
+    <path d="M214 226h172l14 122a14 14 0 0 1-14 15H214a14 14 0 0 1-14-15Z" fill="#f3c98b"/>
+    <path d="M214 226h172l4 34H210Z" fill="#eab676"/>
+    <path d="M214 226l-20-16 60-24 26 40Z" fill="#f7d9a8"/>
+    <path d="M386 226l20-16-60-24-26 40Z" fill="#f7d9a8"/>
+    <rect x="258" y="268" width="84" height="84" rx="16" fill="#16a34a"/>
+    <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M288 292l7-12 13 22h-12"/>
+      <path d="M314 303l9 2-5 15-4-7"/>
+      <path d="M292 320h-14l6-14 3 7"/>
+    </g>
+    <!-- bottle -->
+    <rect x="334" y="198" width="26" height="52" rx="10" fill="#7dd3fc"/>
+    <rect x="340" y="186" width="14" height="16" rx="4" fill="#0ea5e9"/>
+    <rect x="339" y="214" width="16" height="18" rx="4" fill="#e0f2fe" opacity="0.8"/>
+    <!-- paper -->
+    <g transform="rotate(-9 300 214)">
+      <rect x="292" y="188" width="38" height="48" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+      <path d="M300 200h22M300 208h22M300 216h14" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- can -->
+    <rect x="222" y="196" width="30" height="50" rx="8" fill="#cbd5e1"/>
+    <rect x="222" y="212" width="30" height="16" fill="#60a5fa"/>
+  </g>
+
+  <!-- verified pickup badge -->
+  <g>
+    <rect x="62" y="70" width="186" height="70" rx="22" fill="#ffffff" filter="drop-shadow(0 12px 24px rgba(15, 23, 42, 0.12))"/>
+    <circle cx="100" cy="105" r="18" fill="#dcfce7"/>
+    <path d="M92 105l6 6 11-12" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="128" y="100" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Pickup verified</text>
+    <text x="128" y="121" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#64748b">Paid on the spot</text>
+  </g>
+
+  <!-- location pin -->
+  <g>
+    <path d="M470 268c0 30-36 72-36 72s-36-42-36-72a36 36 0 0 1 72 0Z" fill="url(#pin)"/>
+    <circle cx="434" cy="266" r="14" fill="#e0e7ff"/>
+  </g>
+</svg>

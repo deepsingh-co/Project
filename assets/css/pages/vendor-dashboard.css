@@ -35,17 +35,50 @@ body {
 .navbar ul {
   list-style: none;
   display: flex;
+  align-items: center;
   gap: 25px;
 }
 
 .navbar ul li {
-  cursor: pointer;
-  transition: 0.3s;
+  display: flex;
 }
 
-.navbar ul li.active,
-.navbar ul li:hover {
+.nav-link,
+.nav-logout {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: 0.3s;
+  border-bottom: 2px solid transparent;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-link.active {
   color: #10b981;
+}
+
+.nav-link.active {
+  border-bottom-color: #10b981;
+}
+
+.nav-logout {
+  color: #fca5a5;
+}
+
+.nav-logout:hover,
+.nav-logout:focus-visible {
+  color: #f87171;
+  border-bottom-color: #f87171;
+}
+
+.nav-link:focus-visible,
+.nav-logout:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 3px;
 }
 
 /* Dashboard */
@@ -121,11 +154,43 @@ body {
   display: block;
 }
 
-/* Navbar Active */
-.navbar ul li.active {
-  color: #10b981;
-  border-bottom: 2px solid #10b981;
+.section-hint {
+  margin: -8px 0 18px;
+  color: #64748b;
+  font-size: 0.85rem;
 }
+
+.section-hint[data-state="success"] {
+  color: #15803d;
+}
+
+.section-hint[data-state="error"] {
+  color: #b45309;
+}
+
+.empty-state {
+  padding: 28px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 15px;
+  color: #64748b;
+  background: #ffffff;
+  font-size: 0.9rem;
+}
+
+.profile-card {
+  max-width: 460px;
+  padding: 24px;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.profile-card p {
+  margin: 8px 0;
+  font-size: 0.94rem;
+  color: #374151;
+}
+
 /* Status badges */
 .status {
   font-weight: 600;
@@ -133,25 +198,46 @@ body {
   border-radius: 8px;
   display: inline-block;
 }
+.status.new {
+  color: #92400e;
+  background: #fef3c7;
+}
 .status.accepted {
   color: #065f46;
-  background: #d1fae5; /* green-100 */
+  background: #d1fae5;
 }
 .status.rejected {
   color: #991b1b;
-  background: #fee2e2; /* red-100 */
+  background: #fee2e2;
 }
 
 
-/*for api call*/
+/* Live tracking */
 #tracking {
-  padding: 20px;
+  padding: 0;
 }
 
 #map {
   width: 100%;
-  height: 400px;
+  height: 460px;
   border-radius: 16px;
-  box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-  margin-top: 15px;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 18px;
+  }
+
+  .navbar ul {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  #map {
+    height: 360px;
+  }
 }

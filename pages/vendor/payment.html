@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vendor Payment</title>
+  <title>Vendor Payment - Scrap Uncle</title>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../../assets/css/pages/vendor-payment.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -11,53 +11,59 @@
 <body>
   <div class="payment-wrapper">
     <div class="payment-card">
+      <a class="back-link" href="dashboard.html">← Back to dashboard</a>
       <h1>💸 Complete Payment</h1>
       <p class="tagline">Pay your customer securely and save the planet 🌍</p>
 
       <!-- Amount Box -->
       <div class="amount-box">
         <span>Total Amount</span>
-        <h2 id="amountDisplay">₹500</h2>
+        <h2 id="amountDisplay">₹500.00</h2>
+        <p class="amount-note" id="amountNote">Demo payment</p>
       </div>
 
       <!-- Payment Method Tabs -->
-      <div class="tabs">
-        <button class="tab active" onclick="openTab('upi')">UPI</button>
-        <button class="tab" onclick="openTab('card')">Card</button>
-        <button class="tab" onclick="openTab('wallet')">Wallet</button>
-        <button class="tab" onclick="openTab('cod')">Cash on Delivery</button>
+      <div class="tabs" role="tablist" aria-label="Payment method">
+        <button class="tab active" type="button" role="tab" aria-selected="true" onclick="openTab('upi')">UPI</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('card')">Card</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('wallet')">Wallet</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('cod')">Cash on Delivery</button>
       </div>
 
       <!-- UPI -->
       <div id="upi" class="tab-content active">
-        <input type="text" placeholder="Enter UPI ID (e.g. name@upi)">
-        <button class="pay-btn" id="upiPayBtn">Pay with UPI</button>
+        <input id="upiId" type="text" placeholder="Enter UPI ID (e.g. name@upi)" autocomplete="off">
+        <button class="pay-btn" type="button" id="upiPayBtn">Pay with UPI</button>
       </div>
 
       <!-- Card -->
       <div id="card" class="tab-content">
-        <input type="text" placeholder="Card Number">
-        <input type="text" placeholder="MM/YY">
-        <input type="text" placeholder="CVV">
-        <button class="pay-btn" id="cardPayBtn">Pay with Card</button>
+        <input id="cardNumber" type="text" inputmode="numeric" placeholder="Card Number" autocomplete="cc-number">
+        <div class="card-row">
+          <input id="cardExpiry" type="text" placeholder="MM/YY" autocomplete="cc-exp">
+          <input id="cardCvv" type="text" inputmode="numeric" placeholder="CVV" autocomplete="cc-csc">
+        </div>
+        <button class="pay-btn" type="button" id="cardPayBtn">Pay with Card</button>
       </div>
 
       <!-- Wallet -->
       <div id="wallet" class="tab-content">
-    <select>
-          <option>Select Wallet</option>
-          <option>Paytm</option>
-          <option>PhonePe</option>
-          <option>Amazon Pay</option>
+        <select id="walletProvider">
+          <option value="">Select Wallet</option>
+          <option value="Paytm">Paytm</option>
+          <option value="PhonePe">PhonePe</option>
+          <option value="Amazon Pay">Amazon Pay</option>
         </select>
-        <button class="pay-btn" id="walletPayBtn">Pay via Wallet</button>
+        <button class="pay-btn" type="button" id="walletPayBtn">Pay via Wallet</button>
       </div>
 
       <!-- COD -->
       <div id="cod" class="tab-content">
         <p>Pay directly in cash when scrap is picked up by vendor.</p>
-        <button class="pay-btn cod-btn" onclick="cashOnDelivery()">Confirm COD</button>
+        <button class="pay-btn cod-btn" type="button" onclick="cashOnDelivery()">Confirm COD</button>
       </div>
+
+      <p class="pay-status" id="payStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
 

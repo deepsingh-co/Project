@@ -88,6 +88,12 @@
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
 }
 
+.role-card:focus-visible {
+  outline: 3px solid #10b981;
+  outline-offset: 4px;
+  transform: translateY(-8px);
+}
+
 .role-card img {
   width: 80px;
   margin-bottom: 20px;

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Pickup partner</title>
+  <defs>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 2c-13.8 0-25 11-25 24.6C7 41.7 32 62 32 62s25-20.3 25-35.4C57 13 45.8 2 32 2Z" fill="url(#pin)" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="32" cy="26" r="16" fill="#ffffff" opacity="0.92"/>
+  <path d="M21 28h15l5 4h7v6H21Z" fill="#16a34a"/>
+  <rect x="23" y="22" width="10" height="7" rx="2" fill="#bfdbfe"/>
+  <rect x="35" y="22" width="6" height="7" rx="2" fill="#bfdbfe"/>
+  <circle cx="26" cy="38" r="3.4" fill="#1f2937"/>
+  <circle cx="42" cy="38" r="3.4" fill="#1f2937"/>
+</svg>

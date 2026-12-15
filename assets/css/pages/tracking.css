@@ -9,9 +9,49 @@ body {
   padding: 1rem;
 }
 
+.back-link {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: #4338ca;
+  text-decoration: underline;
+}
+
+.tracking-container h1 {
+  margin: 6px 0 2px;
+}
+
+.tracking-status {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.tracking-status[data-state="success"] {
+  color: #15803d;
+}
+
+.tracking-status[data-state="error"] {
+  color: #b45309;
+}
+
 #map {
-  height: 90vh;
+  height: 86vh;
   width: 100%;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+@media (max-width: 600px) {
+  #map {
+    height: 78vh;
+  }
 }

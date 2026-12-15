@@ -15,33 +15,39 @@
 
     <div class="scrap-list">
       <div class="scrap-card" data-price="10">
-        <img src="https://cdn-icons-png.flaticon.com/512/609/609803.png" alt="Paper">
+        <img src="../../assets/images/scrap-paper.svg" alt="Paper scrap">
         <h3>Paper Scrap</h3>
-        <input type="number" placeholder="Weight in kg" min="1">
-        <button onclick="addToCart(this)">Add</button>
+        <label class="sr-only" for="paper-weight">Paper weight in kg</label>
+        <input id="paper-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
+        <button type="button" onclick="addToCart(this)">Add</button>
       </div>
 
       <div class="scrap-card" data-price="15">
-        <img src="https://cdn-icons-png.flaticon.com/512/1046/1046857.png" alt="Plastic">
+        <img src="../../assets/images/scrap-plastic.svg" alt="Plastic scrap">
         <h3>Plastic Scrap</h3>
-        <input type="number" placeholder="Weight in kg" min="1">
-        <button onclick="addToCart(this)">Add</button>
+        <label class="sr-only" for="plastic-weight">Plastic weight in kg</label>
+        <input id="plastic-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
+        <button type="button" onclick="addToCart(this)">Add</button>
       </div>
 
       <div class="scrap-card" data-price="20">
-        <img src="https://cdn-icons-png.flaticon.com/512/2554/2554971.png" alt="Metal">
+        <img src="../../assets/images/scrap-metal.svg" alt="Metal scrap">
         <h3>Metal Scrap</h3>
-        <input type="number" placeholder="Weight in kg" min="1">
-        <button onclick="addToCart(this)">Add</button>
+        <label class="sr-only" for="metal-weight">Metal weight in kg</label>
+        <input id="metal-weight" type="number" placeholder="Weight in kg" min="1" step="0.5">
+        <button type="button" onclick="addToCart(this)">Add</button>
       </div>
 
       <!-- Custom Scrap Add -->
       <div class="custom-scrap">
         <h2>Add Custom Scrap</h2>
-        <input type="text" id="customName" placeholder="Custom Scrap Name">
-        <input type="number" id="customPrice" placeholder="Price per kg (₹)" min="1">
-        <input type="number" id="customWeight" placeholder="Weight (kg)" min="1">
-        <button onclick="addCustomScrap()">Add Custom Scrap</button>
+        <label class="sr-only" for="customName">Custom scrap name</label>
+        <input type="text" id="customName" placeholder="Custom Scrap Name" autocomplete="off">
+        <label class="sr-only" for="customPrice">Price per kg in rupees</label>
+        <input type="number" id="customPrice" placeholder="Price per kg (₹)" min="1" step="0.5">
+        <label class="sr-only" for="customWeight">Weight in kilograms</label>
+        <input type="number" id="customWeight" placeholder="Weight (kg)" min="1" step="0.5">
+        <button type="button" onclick="addCustomScrap()">Add Custom Scrap</button>
       </div>
  
     </div>
@@ -50,7 +56,8 @@
       <p>Items Total: ₹<span id="itemTotal">0</span></p>
       <p>Service Charge: ₹10</p>
       <h3>Grand Total: ₹<span id="grandTotal">10</span></h3>
-      <button onclick="proceed() ">Proceed to Time Slot ➡</button>
+      <p id="cartStatus" class="cart-status" role="status" aria-live="polite"></p>
+      <button type="button" onclick="proceed()">Proceed to Time Slot ➡</button>
     </div>
     
 

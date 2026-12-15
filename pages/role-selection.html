@@ -28,12 +28,12 @@
     </div>
 
     <div class="role-cards">
-      <div class="role-card" onclick="selectRole('customer')">
-        <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="Customer" />
+      <div class="role-card" role="button" tabindex="0" onclick="selectRole('customer')" onkeydown="handleRoleKey(event, 'customer')" aria-label="Continue as a customer">
+        <img src="../assets/images/role-customer.svg" alt="" />
         <h3>Customer</h3>
       </div>
-      <div class="role-card" onclick="selectRole('vendor')">
-        <img src="https://cdn-icons-png.flaticon.com/512/4322/4322991.png" alt="Vendor" />
+      <div class="role-card" role="button" tabindex="0" onclick="selectRole('vendor')" onkeydown="handleRoleKey(event, 'vendor')" aria-label="Continue as a vendor">
+        <img src="../assets/images/role-vendor.svg" alt="" />
         <h3>Vendor</h3>
       </div>
     </div>

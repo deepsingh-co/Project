@@ -10,37 +10,28 @@
 </head>
 <body>
   <div class="glass-card">
+    <a class="back-link" href="scrap-selection.html">← Back to scrap selection</a>
     <h1>📦 Schedule Your Pickup</h1>
     <p class="amount">Total: ₹<span id="amountDisplay">0</span> (incl. ₹10 service)</p>
 
     <label for="pickupDate">📅 Select Date:</label>
-    <input type="date" id="pickupDate" class="input-date" />
+    <input type="date" id="pickupDate" class="input-date" required />
 
     <h2>Choose a Time Slot</h2>
-    <div class="slots-container">
-      <div class="slot-card">9:00 - 11:00 AM</div>
-      <div class="slot-card">11:00 - 1:00 PM</div>
-      <div class="slot-card">1:00 - 3:00 PM</div>
-      <div class="slot-card">3:00 - 5:00 PM</div>
-      <div class="slot-card">5:00 - 7:00 PM</div>
+    <div class="slots-container" role="group" aria-label="Pickup time slot">
+      <button type="button" class="slot-card" aria-pressed="false">9:00 - 11:00 AM</button>
+      <button type="button" class="slot-card" aria-pressed="false">11:00 - 1:00 PM</button>
+      <button type="button" class="slot-card" aria-pressed="false">1:00 - 3:00 PM</button>
+      <button type="button" class="slot-card" aria-pressed="false">3:00 - 5:00 PM</button>
+      <button type="button" class="slot-card" aria-pressed="false">5:00 - 7:00 PM</button>
     </div>
 
-    <input id="pickupAddress" class="address-box" placeholder="Enter your pickup address" type="text" />
+    <label class="sr-only" for="pickupAddress">Pickup address</label>
+    <textarea id="pickupAddress" class="address-box" placeholder="Enter your full pickup address" rows="3" autocomplete="street-address"></textarea>
 
-
-    <!-- <textarea placeholder="📝 Add Address or Note" class="address-box"></textarea> -->
-    <button class="proceed-btn" onclick="confirmSlot()">Confirm & Continue</button>
+    <p id="slotStatus" class="slot-status" role="status" aria-live="polite"></p>
+    <button type="button" class="proceed-btn" onclick="confirmSlot()">Confirm & Continue</button>
   </div>
-<script src="../../assets/js/pages/schedule-pickup.js">
-  
-</script>
-<!-- Google map api has used-->
-<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"></script>
-<script>
-  window.onload = function () {
-    initAutocomplete(); // address suggestion ke liye
-  }
-</script>
-
+  <script src="../../assets/js/pages/schedule-pickup.js"></script>
 </body>
 </html>

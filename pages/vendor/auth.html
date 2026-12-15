@@ -8,47 +8,52 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../assets/css/pages/auth.css" />
 </head>
-<body>
+<body data-role="vendor">
   <div class="auth-container">
-    <div class="auth-left" style="background: linear-gradient(135deg, #f1f8e9, #ffffff);">
+    <div class="auth-left">
       <h1>♻ Scrap <span>Uncle</span></h1>
       <p>Hello Vendor! Let's start collecting</p>
-      <img src="https://cdni.iconscout.com/illustration/premium/thumb/recycling-worker-5431452-4530982.png" alt="Vendor"/>
+      <img src="../../assets/images/vendor-collection.svg" alt="Recycling van collecting scrap" />
     </div>
 
     <div class="auth-right">
-      <div class="tabs">
-        <button class="tab active" onclick="switchTab('login')">Login</button>
-        <button class="tab" onclick="switchTab('signup')">Signup</button>
+      <a class="back-link" href="../role-selection.html">← Back to role selection</a>
+      <div class="tabs" role="tablist" aria-label="Account access">
+        <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="login-form" onclick="switchTab('login')">Login</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="signup-form" onclick="switchTab('signup')">Signup</button>
       </div>
 
-      <form id="login-form" class="form active-form">
+      <form id="login-form" class="form active-form" novalidate>
         <div class="input-group">
-          <label>Email</label>
-          <input type="email" required>
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="vendor@example.com" required>
         </div>
         <div class="input-group">
-          <label>Password</label>
-          <input type="password" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
         </div>
-        <button class="submit-btn">Login</button>
+        <p class="auth-hint">Demo mode — any email and password will sign you in.</p>
+        <button class="submit-btn" type="submit">Login</button>
       </form>
 
-      <form id="signup-form" class="form">
+      <form id="signup-form" class="form" novalidate>
         <div class="input-group">
-          <label>Email</label>
-          <input type="email" required>
+          <label for="signup-email">Email</label>
+          <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="vendor@example.com" required>
         </div>
         <div class="input-group">
-          <label>Password</label>
-          <input type="password" required>
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" required>
         </div>
         <div class="input-group">
-          <label>Confirm Password</label>
-          <input type="password" required>
+          <label for="signup-confirm">Confirm Password</label>
+          <input id="signup-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repeat your password" required>
         </div>
-        <button class="submit-btn">Signup</button>
+        <p class="auth-hint">Demo mode — details stay in this browser only.</p>
+        <button class="submit-btn" type="submit">Signup</button>
       </form>
+
+      <p class="form-status" role="status" aria-live="polite"></p>
     </div>
   </div>
 

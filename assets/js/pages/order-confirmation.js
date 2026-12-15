@@ -1,13 +1,43 @@
-window.onload = function () {
-  // Fetch from localStorage
-  const pickupDate = localStorage.getItem("pickupDate") || "Not selected";
-  const pickupTime = localStorage.getItem("pickupTime") || "Not selected";
-  const pickupNote = localStorage.getItem("pickupNote") || "Not provided";
-  const scrapAmount = localStorage.getItem("scrapAmount") || "0";
+/* Order confirmation — renders the placed order, falling back to the flat
+   pickup keys so older saved visits still display correctly. */
 
-  // Insert into page
-  document.getElementById("pickupDateDisplay").textContent = pickupDate;
-  document.getElementById("pickupTimeDisplay").textContent = pickupTime;
-  document.getElementById("pickupNoteDisplay").textContent = pickupNote;
-  document.getElementById("scrapAmountDisplay").textContent = parseFloat(scrapAmount).toFixed(2);
-};
+function readJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value ?? fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function formatDate(value) {
+  if (!value) return "Not selected";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function setText(id, value) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = value;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const order = readJSON("scrapuncle.lastOrder", null);
+  const pickupDate = order?.date || localStorage.getItem("pickupDate");
+  const pickupTime = order?.time || localStorage.getItem("pickupTime");
+  const pickupNote =
+    order?.address || localStorage.getItem("pickupAddress") || localStorage.getItem("pickupNote");
+  const amount = order?.amount ?? Number(localStorage.getItem("scrapAmount") || 0);
+
+  setText("orderIdDisplay", order?.id || "—");
+  setText("pickupDateDisplay", formatDate(pickupDate));
+  setText("pickupTimeDisplay", pickupTime || "Not selected");
+  setText("pickupNoteDisplay", pickupNote || "Not provided");
+  setText("scrapAmountDisplay", Number(amount || 0).toFixed(2));
+});

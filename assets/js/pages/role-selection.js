@@ -5,3 +5,10 @@ function selectRole(role) {
     window.location.href = "vendor/auth.html";
   }
 }
+
+function handleRoleKey(event, role) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    selectRole(role);
+  }
+}

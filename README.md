@@ -31,7 +31,7 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 - **Marketing landing page** with a live pickup-estimate card, an interactive four-step pickup workflow (click, keyboard, and timed autoplay), a platform overview, impact counters, and verified customer reviews. Motion is progressive enhancement: GSAP scroll effects layer on top of a fully usable static page, and the workflow pauses on hover/focus and respects reduced-motion preferences.
 - **Colour themes** — the landing header opens a seven-swatch palette picker with Cobalt, Teal, Forest, Olive, Copper, Burgundy, and Slate options. Each choice retints the page background and surfaces along with accents, borders, and charts, so the whole landing page shifts hue while staying dark and readable. Selection is remembered in `localStorage`; inner pages keep their own styling.
 - **Role-based entry** — choose Customer or Vendor.
-- **Login / signup UI** with tab switching.
+- **Demo login / signup** — both forms validate input, save a role-aware session in `localStorage`, and redirect customers to scrap selection and vendors to the dashboard.
 - **Scrap selection** with per-kg pricing:
 
   | Scrap type | Rate |
@@ -43,14 +43,14 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 
 - **Live order total** with a flat ₹10 service charge, saved across pages.
 - **Pickup scheduling** — choose a date, one of five time slots, and enter a pickup address.
-- **Order confirmation** screen summarising date, slot, address, and payout amount.
-- **Live vendor tracking** using Leaflet + OpenStreetMap with a real-time route drawn by Leaflet Routing Machine (OSRM).
+- **Order confirmation** screen with an order ID, formatted date, slot, address, payout amount, and a link to tracking.
+- **Live vendor tracking** using Leaflet + OpenStreetMap with a real-time route drawn by Leaflet Routing Machine (OSRM). Location permission is optional — the pickup area still renders without it.
 
 ### Vendor
-- **Dashboard** with new orders, order history, and profile sections.
+- **Dashboard** with new orders, order history, tracking, and profile sections. Orders placed by customers appear automatically.
 - **Accept / reject orders** — the card is updated with a status badge and moved to Order History automatically.
-- **Live location map** using the Google Maps JavaScript API and browser geolocation.
-- **Vendor payment page** with UPI, card, wallet, and cash-on-delivery tabs (Razorpay demo).
+- **Live location map** using Leaflet + OpenStreetMap and browser geolocation. No API key required.
+- **Vendor payment page** with UPI, card, wallet, and cash-on-delivery tabs. It uses the saved order amount and falls back to a clearly labelled demo payment when no Razorpay key is configured.
 
 ### General
 - About page with animated, glass-style sections.
@@ -68,9 +68,9 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 | Styling | CSS3 (custom properties, flexbox, grid, glassmorphism) |
 | Logic | Vanilla JavaScript (ES6) |
 | Animation | [GSAP](https://gsap.com/) + ScrollTrigger (CDN) |
-| Maps | [Leaflet](https://leafletjs.com/) + [Leaflet Routing Machine](https://www.liedman.net/leaflet-routing-machine/) (tracking), Google Maps JS API (vendor map & places) |
-| Payments | [Razorpay Checkout](https://razorpay.com/) (demo integration) |
-| Fonts / Icons | Google Fonts (Poppins), Flaticon / Unsplash / iconscout CDNs |
+| Maps | [Leaflet](https://leafletjs.com/) + [Leaflet Routing Machine](https://www.liedman.net/leaflet-routing-machine/) with OpenStreetMap tiles |
+| Payments | [Razorpay Checkout](https://razorpay.com/) (optional demo integration) |
+| Fonts / Icons | Google Fonts (Poppins), local SVG illustrations in `assets/images/` |
 | State | Browser `localStorage` |
 
 No `npm install`, no build step — just serve the project folder in a browser.
@@ -172,15 +172,13 @@ http://localhost:5500/
 
 > 💡 In VS Code, the **Live Server** extension works too.
 
-### 3. Configure the APIs (optional, for full functionality)
+### 3. Configure payments (optional)
 
 | Service | Where | What to do |
 |---------|-------|------------|
-| Google Maps | `pages/vendor/dashboard.html` | Replace `YOUR_API_KEY` in the Maps script URL. Enable **Maps JavaScript API**. |
-| Google Places | `pages/customer/schedule-pickup.html` | Replace `YOUR_API_KEY` and enable **Places API** for address autocomplete. |
-| Razorpay | `assets/js/pages/vendor-payment.js` | Replace `YOUR_KEY_HERE` with your Razorpay test key. The demo amount is hardcoded to ₹500. |
+| Razorpay | `assets/js/pages/vendor-payment.js` | Replace `YOUR_KEY_HERE` with your Razorpay test key. Without a key the page records a clearly labelled demo payment using the current order amount. |
 
-The live tracking page uses OpenStreetMap tiles and needs **no API key**.
+Both maps use OpenStreetMap tiles and need **no API key**.
 
 > An internet connection is required for CDN assets (fonts, icons, images, GSAP, Leaflet, Razorpay).
 
@@ -210,11 +208,15 @@ index.html  (marketing landing page)
 
 | Key | Set on | Used on |
 |-----|--------|---------|
-| `scrapAmount` | `pages/customer/scrap-selection.html` | `schedule-pickup.html`, `order-confirmation.html` |
+| `scrapuncle.user` | Customer / vendor auth | Dashboard profile, order customer name |
+| `scrapuncle.cart` | `pages/customer/scrap-selection.html` | Cart restore + order items |
+| `scrapAmount` | `pages/customer/scrap-selection.html` | `schedule-pickup.html`, `order-confirmation.html`, vendor payment |
 | `pickupDate` | `pages/customer/schedule-pickup.html` | `order-confirmation.html` |
 | `pickupTime` | `pages/customer/schedule-pickup.html` | `order-confirmation.html` |
-| `pickupNote` | `pages/customer/schedule-pickup.html` | `order-confirmation.html` |
-| `customerLat` / `customerLng` | — (not written yet) | `assets/js/pages/tracking.js` |
+| `pickupAddress` / `pickupNote` | `pages/customer/schedule-pickup.html` | `order-confirmation.html`, tracking |
+| `scrapuncle.orders` | `pages/customer/schedule-pickup.html` | Vendor dashboard (accept / reject) |
+| `scrapuncle.lastOrder` | `pages/customer/schedule-pickup.html` | Confirmation, vendor payment |
+| `customerLat` / `customerLng` | Optional geolocation | `assets/js/pages/tracking.js` (falls back to Delhi) |
 
 ---
 
@@ -233,20 +235,18 @@ No environment variables or server configuration are required.
 ## 🧭 Known Limitations / Roadmap
 
 - **No backend** — accounts, orders, and payments are simulated; data lives only in the current browser.
-- **Auth forms are UI-only** — login/signup do not submit or redirect yet.
-- **Slot page needs wiring** — `initAutocomplete()` is called but not defined, and `customerLat` / `customerLng` are never written to `localStorage`, so confirming a slot currently fails. Add the Places autocomplete handler and save the selected coordinates.
-- **Custom scrap bug** — `assets/js/pages/scrap-selection.js` reads `customRate` while the input uses id `customPrice`.
-- **Demo data** — vendor orders, history, and profile are hardcoded in `pages/vendor/dashboard.html`.
-- **Placeholder keys** — Google Maps and Razorpay keys must be configured.
-- **Branding mix** — the project is called both “Scrap Uncle” and “Recyo” across pages; unify the name before launch.
-- **CDN assets** — external images, fonts, and libraries require an internet connection.
+- **Demo authentication** — any valid-looking email and password signs in; credentials are not stored or verified. Do not use real passwords.
+- **Demo payments** — without a Razorpay key, transactions are marked `paid-demo`; no money moves.
+- **Demo seed data** — the vendor dashboard seeds three example orders the first time it runs. Accepted / rejected decisions persist in `localStorage`.
+- **Optional live location** — tracking and the vendor map request browser geolocation. Without permission they show a fallback area; the routing line also depends on the public OSRM service.
+- **CDN assets** — Google Fonts, GSAP, Leaflet, and Razorpay still load from CDNs and need an internet connection. All illustrations, icons, and photos are local.
 
 ### Suggested next steps
 1. Add a backend (Node/Express + database) with real auth and order APIs.
-2. Wire the customer flow end-to-end and store pickup coordinates.
+2. Save real pickup coordinates and verify vendor locations server-side.
 3. Integrate the Razorpay order API server-side.
-4. Replace hardcoded vendor data with live order feeds.
-5. Move CDN images/fonts into `assets/` for offline reliability.
+4. Replace the seeded vendor orders with a live order feed.
+5. Bundle GSAP, Leaflet, and fonts locally for offline use.
 6. Add tests, a linter, and CI/CD.
 
 ---

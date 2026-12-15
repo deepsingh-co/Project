@@ -17,6 +17,31 @@ body {
 .auth-left {
   color: #333;
   text-align: center;
+  background: linear-gradient(135deg, #e7f9ef, #eef2ff);
+}
+
+body[data-role="vendor"] .auth-left {
+  background: linear-gradient(135deg, #ecfdf5, #e0f2fe);
+}
+
+.auth-left p {
+  color: #475569;
+  margin-top: 6px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: #16a34a;
+  text-decoration: underline;
 }
 
 .auth-left h1 {
@@ -86,6 +111,37 @@ body {
   border-radius: 10px;
   border: 1px solid #ccc;
   width: 100%;
+  font: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+}
+
+.auth-hint {
+  margin: -6px 0 16px;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.form-status {
+  min-height: 1.4em;
+  margin-top: 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.form-status[data-state="error"] {
+  color: #be123c;
+}
+
+.form-status[data-state="success"] {
+  color: #15803d;
 }
 
 .submit-btn {
@@ -97,6 +153,11 @@ body {
   font-weight: bold;
   cursor: pointer;
 }
+
+.submit-btn:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
 @media screen and (max-width: 768px) {
   .auth-container {
     flex-direction: column;
@@ -104,8 +165,9 @@ body {
     height: auto;
   }
 
-  .auth-illustration {
-    display: none; /* Hide image on small screens */
+  .auth-illustration,
+  .auth-left img {
+    display: none; /* Keep the mobile form above the fold */
   }
 
   .form-container {
