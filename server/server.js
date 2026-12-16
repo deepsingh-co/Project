@@ -20,6 +20,7 @@ import {
   clearSessionCookie,
   clientIp,
   hashPassword,
+  hashPasswordSync,
   hashToken,
   isValidEmail,
   LIMITS,
@@ -42,6 +43,10 @@ import {
 } from "./razorpay.js";
 
 seedDemoAccounts();
+
+/* Verified against when an email is unknown, so response timing does not
+   reveal whether an account exists. */
+const DUMMY_PASSWORD_HASH = hashPasswordSync("scrap-uncle-timing-equalizer");
 
 /* ------------------------------------------------------------------ */
 /* Errors                                                              */
@@ -480,7 +485,7 @@ async function handleLogin(req, res, ip) {
   hitLimiter(limiters.loginEmail, emailKey, "Too many failed sign-in attempts for this account. Try again in a few minutes.");
 
   const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-  const valid = user ? await verifyPassword(password, user.password_hash) : false;
+  const valid = await verifyPassword(password, user ? user.password_hash : DUMMY_PASSWORD_HASH);
   if (!user || !valid || (requestedRole && user.role !== requestedRole)) {
     throw new HttpError(401, "Invalid email or password for this sign-in.");
   }
@@ -613,6 +618,7 @@ async function handleCancelOrder(req, res, orderId) {
   if (!result.changes) throw new HttpError(409, "This pickup is already in progress.");
   const updated = getOrderRow(orderId);
   sendEventToVendors({ type: "order:removed", orderId });
+  pushOrderUpdate(orderId);
   sendJson(res, 200, { order: serialiseOrder(updated, user) });
 }
 
@@ -639,6 +645,7 @@ function handleVendorOrders(req, res) {
     .prepare(
       `${ORDER_SELECT}
        JOIN order_rejections rr ON rr.order_id = o.id AND rr.vendor_id = ?
+       WHERE (o.vendor_id IS NULL OR o.vendor_id != rr.vendor_id)
        ORDER BY rr.created_at DESC`
     )
     .all(user.id);
@@ -660,6 +667,8 @@ function handleAcceptOrder(req, res, orderId) {
   hitLimiter(limiters.orderAction, `user:${user.id}`, "Too many order actions. Please slow down.");
   const row = getOrderRow(orderId);
   if (!row) throw new HttpError(404, "Order not found.");
+  const declined = db.prepare("SELECT 1 FROM order_rejections WHERE order_id = ? AND vendor_id = ?").get(orderId, user.id);
+  if (declined) throw new HttpError(409, "You declined this request earlier, so it can no longer be accepted from this account.");
   const now = nowIso();
   const result = db
     .prepare("UPDATE orders SET vendor_id = ?, status = 'accepted', accepted_at = ?, updated_at = ? WHERE id = ? AND status = 'new'")
@@ -855,10 +864,13 @@ async function handleVerifyPayment(req, res, orderId) {
   let method = "Razorpay";
   try {
     const payment = await fetchRazorpayPayment(razorpayPaymentId);
-    if (payment?.order_id && payment.order_id !== razorpayOrderId) throw new HttpError(400, "Payment order mismatch.");
+    if (!payment || payment.order_id !== razorpayOrderId) throw new HttpError(400, "Payment order mismatch.");
     const expectedPaise = Math.round(round2(row.final_amount ?? row.amount) * 100);
-    if (payment?.amount && Number(payment.amount) !== expectedPaise) throw new HttpError(400, "Payment amount mismatch.");
-    if (payment?.method) method = `Razorpay (${String(payment.method).toUpperCase()})`;
+    if (Number(payment.amount) !== expectedPaise) throw new HttpError(400, "Payment amount mismatch.");
+    if (payment.status !== "captured") {
+      throw new HttpError(409, "Payment is not captured yet. If money was debited, the order will update automatically once Razorpay confirms it.");
+    }
+    if (payment.method) method = `Razorpay (${String(payment.method).toUpperCase()})`;
   } catch (error) {
     if (error instanceof HttpError) throw error;
     // Signature is already verified; Razorpay's API being briefly unreachable should not block a confirmed payment.
@@ -935,10 +947,10 @@ async function handleRazorpayWebhook(req, res) {
 
   if ((eventName === "payment.captured" || eventName === "order.paid") && orderId) {
     const row = getOrderRow(orderId);
-    if (row) {
+    if (row && (!row.razorpay_order_id || !razorpayOrderId || row.razorpay_order_id === razorpayOrderId)) {
       if (eventName === "order.paid" || paymentEntity?.status === "captured") {
         const expectedPaise = Math.round(round2(row.final_amount ?? row.amount) * 100);
-        if (!paymentEntity?.amount || Number(paymentEntity.amount) >= expectedPaise) {
+        if (paymentEntity?.amount && Number(paymentEntity.amount) === expectedPaise) {
           completeOrderPayment({
             orderId: row.id,
             paymentStatus: "paid",
