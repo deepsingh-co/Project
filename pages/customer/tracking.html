@@ -23,7 +23,7 @@
         <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
         <span class="brand-word">Scrap <span>Uncle</span></span>
       </a>
-      <nav class="app-nav" aria-label="Primary">
+      <nav class="app-nav" id="app-primary-nav" aria-label="Primary">
         <a href="../../index.html">Home</a>
         <a href="../about.html">About</a>
         <a href="../contact.html">Contact</a>
@@ -32,6 +32,10 @@
         <a class="icon-btn" href="order-confirmation.html" aria-label="Back to order">
           <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
         </a>
+        <button class="icon-btn app-menu-toggle" type="button" aria-expanded="false" aria-label="Open menu" aria-controls="app-primary-nav">
+          <svg class="icon icon-menu" aria-hidden="true"><use href="../../assets/images/icons.svg#i-menu" /></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="../../assets/images/icons.svg#i-x" /></svg>
+        </button>
       </div>
     </div>
   </header>

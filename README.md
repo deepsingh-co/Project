@@ -56,8 +56,8 @@ The project is built with plain **HTML, CSS, and JavaScript** — no frameworks,
 ### General
 - About page with editorial split hero, floating trust badges, and scroll-triggered counters in the same cream/meadow system.
 - Contact page with form validation and a keyless Leaflet/OpenStreetMap office map.
-- Fully responsive, accessible layouts using Poppins and the cream/paper/meadow-green reference palette.
-- Accessible navigation with a skip link, keyboard-operable tabs, visible focus states, and `prefers-reduced-motion` support.
+- Fully responsive, accessible layouts using Poppins and the cream/paper/meadow-green reference palette — fluid grids and compact headers scale from 280px feature phones through tablets to wide laptops.
+- Accessible navigation with a skip link, collapsible mobile menus on the landing page and every inner-page header (Escape / outside-click close, 44px touch targets), keyboard-operable tabs, visible focus states, and `prefers-reduced-motion` support.
 
 ---
 

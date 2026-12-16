@@ -1345,6 +1345,31 @@ body {
   }
 }
 
+@media (max-width: 300px) {
+  .header-inner {
+    padding: 8px 8px 8px 12px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .theme-toggle,
+  .nav-toggle {
+    width: 38px;
+    height: 38px;
+  }
+}
+
 @media (min-width: 1021px) {
   .float-payout {
     right: -18px;

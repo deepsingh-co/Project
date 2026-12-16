@@ -149,10 +149,49 @@
     });
   }
 
+  function setupHeaderNav() {
+    Array.prototype.slice.call(document.querySelectorAll(".app-header")).forEach(function (header) {
+      var toggle = header.querySelector(".app-menu-toggle");
+      var nav = header.querySelector(".app-nav");
+      if (!toggle || !nav) return;
+
+      var setOpen = function (open) {
+        header.classList.toggle("is-open", open);
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      };
+
+      toggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setOpen(!header.classList.contains("is-open"));
+      });
+
+      nav.addEventListener("click", function (event) {
+        if (event.target.closest("a, button")) setOpen(false);
+      });
+
+      document.addEventListener("click", function (event) {
+        if (!header.contains(event.target)) setOpen(false);
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && header.classList.contains("is-open")) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        if (window.innerWidth > 780) setOpen(false);
+      });
+    });
+  }
+
   function init() {
     setupReveals();
     setupCounters();
     setupTilt();
+    setupHeaderNav();
 
     var year = document.getElementById("year");
     if (year) year.textContent = String(new Date().getFullYear());

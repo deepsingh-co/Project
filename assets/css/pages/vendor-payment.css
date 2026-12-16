@@ -176,7 +176,7 @@
 
 @media (max-width: 940px) {
   .pay-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pay-aside {
@@ -190,7 +190,7 @@
 
 @media (max-width: 640px) {
   .pay-aside {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pay-tabs {
