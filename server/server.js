@@ -41,6 +41,7 @@ import {
   verifyPaymentSignature,
   verifyWebhookSignature,
 } from "./razorpay.js";
+import { buildChatReply, CHAT_MAX_MESSAGE } from "./chat.js";
 
 seedDemoAccounts();
 
@@ -74,6 +75,7 @@ const limiters = {
   location: new RateLimiter({ windowMs: 60_000, max: 120, name: "location" }),
   payment: new RateLimiter({ windowMs: 60_000, max: 20, name: "payment" }),
   contact: new RateLimiter({ windowMs: 10 * 60_000, max: 5, name: "contact" }),
+  chat: new RateLimiter({ windowMs: 60_000, max: 30, name: "chat" }),
 };
 
 function hitLimiter(limiter, key, message) {
@@ -1019,6 +1021,66 @@ async function handleContact(req, res, ip) {
   sendJson(res, 201, { ok: true });
 }
 
+async function handleChat(req, res, ip) {
+  const user = req.user || null;
+  hitLimiter(limiters.chat, user ? `user:${user.id}` : `ip:${ip}`, "Whoa, that's a lot of questions! Give me a few seconds and try again.");
+  const body = await readJson(req);
+  const messageResult = cleanText(body?.message, CHAT_MAX_MESSAGE, { min: 1, label: "Message" });
+  if (messageResult.error) throw new HttpError(400, messageResult.error);
+  const message = messageResult.value;
+
+  const context = {
+    user: user ? serialiseUser(user) : null,
+    orders: [],
+    vendor: null,
+    orderLookup: null,
+  };
+
+  if (user?.role === "customer") {
+    const rows = db
+      .prepare(`${ORDER_SELECT} WHERE o.customer_id = ? ORDER BY o.created_at DESC LIMIT 6`)
+      .all(user.id);
+    context.orders = rows.map((row) => serialiseOrder(row, user));
+  } else if (user?.role === "vendor") {
+    const activeRows = db
+      .prepare(
+        `${ORDER_SELECT}
+         WHERE o.vendor_id = ? AND o.status IN ('accepted', 'en_route', 'arrived')
+         ORDER BY o.created_at DESC LIMIT 5`
+      )
+      .all(user.id);
+    const newCount = db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM orders o
+         WHERE o.status = 'new'
+           AND NOT EXISTS (SELECT 1 FROM order_rejections r WHERE r.order_id = o.id AND r.vendor_id = ?)`
+      )
+      .get(user.id).total;
+    const completedCount = db
+      .prepare("SELECT COUNT(*) AS total FROM orders WHERE vendor_id = ? AND status IN ('completed', 'cancelled')")
+      .get(user.id).total;
+    context.vendor = {
+      newCount: Number(newCount) || 0,
+      activeOrders: activeRows.map((row) => serialiseOrder(row, user)),
+      completedCount: Number(completedCount) || 0,
+    };
+  }
+
+  /* A specific order ID is only resolved when this account may see it. */
+  const idMatch = message.toUpperCase().match(/\bSU-[A-Z0-9]{8}\b/);
+  if (idMatch && user) {
+    const row = getOrderRow(idMatch[0]);
+    if (row) {
+      const isOwner = user.role === "customer" && row.customer_id === user.id;
+      const isAssigned = user.role === "vendor" && row.vendor_id === user.id;
+      const isOpenForVendor = user.role === "vendor" && row.status === "new";
+      if (isOwner || isAssigned || isOpenForVendor) context.orderLookup = serialiseOrder(row, user);
+    }
+  }
+
+  sendJson(res, 200, buildChatReply({ message, context, razorpayEnabled }));
+}
+
 function handleEvents(req, res) {
   const user = req.user;
   if (!user) {
@@ -1111,6 +1173,7 @@ async function handleApi(req, res, url, ip) {
   if (method === "POST" && pathname === "/api/notifications/read") return handleReadNotifications(req, res);
   if (method === "GET" && pathname === "/api/events") return handleEvents(req, res);
   if (method === "POST" && pathname === "/api/contact") return handleContact(req, res, ip);
+  if (method === "POST" && pathname === "/api/chat") return handleChat(req, res, ip);
 
   throw new HttpError(404, "API route not found.");
 }

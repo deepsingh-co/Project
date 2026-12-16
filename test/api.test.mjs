@@ -809,6 +809,375 @@ test("contact form, rate limits and input hardening", async () => {
 /* Configured Razorpay server (fake keys) — signature + webhook paths  */
 /* ------------------------------------------------------------------ */
 
+test("chat assistant: validation, intents, estimates, order context and rate limits", async () => {
+  const chat = (message, { cookie, ip = nextIp(), headers = {} } = {}) =>
+    client.call("POST", "/api/chat", { cookie, ip, headers, body: { message } });
+
+  /* --- Assets and page wiring --- */
+  for (const route of ["/assets/js/chat.js", "/assets/css/chat.css"]) {
+    const asset = await client.call("GET", route);
+    assert.equal(asset.status, 200, `${route} should be served`);
+  }
+  for (const pagePath of ["/", "/pages/about.html", "/pages/contact.html", "/pages/customer/history.html", "/pages/vendor/dashboard.html"]) {
+    const page = await client.call("GET", pagePath);
+    assert.equal(page.status, 200);
+    assert.match(page.text, /assets\/css\/chat\.css/, `${pagePath} should load chat.css`);
+    assert.match(page.text, /assets\/js\/chat\.js/, `${pagePath} should load chat.js`);
+  }
+
+  /* --- Input validation --- */
+  const missing = await client.call("POST", "/api/chat", { ip: "198.51.100.1", body: {} });
+  assert.equal(missing.status, 400);
+  const blank = await chat("   ", { ip: "198.51.100.1" });
+  assert.equal(blank.status, 400);
+  const notText = await client.call("POST", "/api/chat", { ip: "198.51.100.1", body: { message: 42 } });
+  assert.equal(notText.status, 400);
+  const tooLong = await chat("x".repeat(501), { ip: "198.51.100.1" });
+  assert.equal(tooLong.status, 400);
+  assert.match(tooLong.data.error, /at most 500/i);
+  const maxLen = await chat("x".repeat(500), { ip: "198.51.100.1" });
+  assert.equal(maxLen.status, 200);
+  assert.equal(typeof maxLen.data.reply, "string");
+  const wrongType = await client.call("POST", "/api/chat", {
+    ip: "198.51.100.1",
+    headers: { "Content-Type": "text/plain" },
+    rawBody: "hello",
+  });
+  assert.equal(wrongType.status, 415);
+  const csrf = await client.call("POST", "/api/chat", {
+    ip: "198.51.100.1",
+    headers: { Origin: "https://evil.example" },
+    body: { message: "hi" },
+  });
+  assert.equal(csrf.status, 403);
+
+  /* --- Guest intents: greeting, prices, slots, areas, booking, payouts --- */
+  const guestIp = "198.51.100.2";
+  const greeting = await chat("Hi there!", { ip: guestIp });
+  assert.equal(greeting.status, 200);
+  assert.equal(greeting.data.intent, "greeting");
+  assert.match(greeting.data.reply, /Scrap Uncle assistant/i);
+  assert.ok(greeting.data.quickReplies.length >= 3);
+  assert.ok(
+    greeting.data.quickReplies.every(
+      (item) => typeof item.label === "string" && (typeof item.send === "string" || typeof item.href === "string")
+    )
+  );
+
+  const prices = await chat("What are your scrap prices?", { ip: guestIp });
+  assert.equal(prices.data.intent, "prices");
+  assert.equal(prices.data.card.type, "prices");
+  assert.deepEqual(
+    prices.data.card.rows.map((row) => [row.key, row.rate]),
+    [["paper", 10], ["plastic", 15], ["metal", 20]]
+  );
+  assert.equal(prices.data.card.serviceCharge, 10);
+
+  const metalRate = await chat("What is the rate for metal?", { ip: guestIp });
+  assert.equal(metalRate.data.intent, "prices");
+  assert.match(metalRate.data.reply, /Metal is ₹20\/kg/);
+  assert.equal(metalRate.data.card.type, "prices");
+  assert.ok(metalRate.data.quickReplies.some((item) => item.send === "8 kg metal"));
+
+  const slots = await chat("What time slots are available?", { ip: guestIp });
+  assert.equal(slots.data.intent, "slots");
+  for (const slot of ["9:00 - 11:00 AM", "11:00 - 1:00 PM", "1:00 - 3:00 PM", "3:00 - 5:00 PM", "5:00 - 7:00 PM"]) {
+    assert.ok(slots.data.reply.includes(slot), `slot reply should include ${slot}`);
+  }
+
+  const area = await chat("Do you serve Noida?", { ip: guestIp });
+  assert.equal(area.data.intent, "area");
+  assert.match(area.data.reply, /Delhi NCR/);
+
+  const howItWorks = await chat("How does it work?", { ip: guestIp });
+  assert.equal(howItWorks.data.intent, "how-it-works");
+  assert.match(howItWorks.data.reply, /₹10\/kg/);
+  assert.match(howItWorks.data.reply, /vendor accepts/i);
+
+  const bookGuest = await chat("Book a pickup", { ip: guestIp });
+  assert.equal(bookGuest.data.intent, "book");
+  assert.ok(bookGuest.data.quickReplies.some((item) => item.href === "pages/customer/scrap-selection.html"));
+
+  const payGuest = await chat("How do I get paid?", { ip: guestIp });
+  assert.equal(payGuest.data.intent, "payment");
+  assert.match(payGuest.data.reply, /vendor pays you/i);
+  assert.match(payGuest.data.reply, /₹10/);
+
+  /* --- Guest estimates --- */
+  const estimate = await chat("8 kg paper and 3 kg plastic", { ip: guestIp });
+  assert.equal(estimate.data.intent, "estimate");
+  assert.match(estimate.data.reply, /^Here's your estimate/);
+  assert.match(estimate.data.reply, /₹135/);
+  assert.equal(estimate.data.card.type, "estimate");
+  assert.equal(estimate.data.card.subtotal, 125);
+  assert.equal(estimate.data.card.serviceCharge, 10);
+  assert.equal(estimate.data.card.total, 135);
+  assert.deepEqual(
+    estimate.data.card.items.map((item) => [item.key, item.weight, item.rate, item.cost]),
+    [["paper", 8, 10, 80], ["plastic", 3, 15, 45]]
+  );
+  const bookAction = estimate.data.card.actions.find((action) => action.label === "Book this pickup");
+  assert.ok(bookAction, "estimate should offer a booking action");
+  assert.equal(bookAction.href, "pages/customer/scrap-selection.html");
+  assert.equal(bookAction.primary, true);
+  assert.deepEqual(bookAction.prefillItems, [
+    { name: "Paper Scrap", weight: 8, rate: 10, cost: 80 },
+    { name: "Plastic Scrap", weight: 3, rate: 15, cost: 45 },
+  ]);
+
+  const estimateIp = "198.51.100.3";
+  for (const [text, total] of [
+    ["paper 8 kg plastic 3 kg", 135],
+    ["I have 5 kg and 3 kg paper", 90],
+    ["2.5 kg metal", 60],
+    ["Paper 4kg and cardboards 2 kg", 70],
+  ]) {
+    const result = await chat(text, { ip: estimateIp });
+    assert.equal(result.data.intent, "estimate", text);
+    assert.equal(result.data.card.total, total, text);
+  }
+  const partialScrap = await chat("12 kg paper, 4 kg plastic and 3 kg e-waste", { ip: estimateIp });
+  assert.equal(partialScrap.data.intent, "estimate");
+  assert.equal(partialScrap.data.card.total, 190);
+  assert.equal(partialScrap.data.card.items.length, 2);
+  assert.match(partialScrap.data.reply, /16 kg/);
+  assert.ok(partialScrap.data.reply.includes("couldn't price 3 kg"), "unmatched weight should be called out");
+  assert.ok(
+    partialScrap.data.card.actions[0].prefillItems.every((item) => item.name === "Paper Scrap" || item.name === "Plastic Scrap")
+  );
+
+  const noMaterial = await chat("I have 5 kg of scrap", { ip: estimateIp });
+  assert.equal(noMaterial.data.intent, "estimate");
+  assert.equal(noMaterial.data.card, undefined);
+  assert.match(noMaterial.data.reply, /which material/i);
+  assert.ok(noMaterial.data.quickReplies.some((item) => item.send === "5 kg paper"));
+  assert.ok(noMaterial.data.quickReplies.some((item) => item.href === "pages/customer/scrap-selection.html"));
+
+  /* --- Guest support, tracking, cancel, small talk and fallback --- */
+  const supportIp = "198.51.100.4";
+  const trackGuest = await chat("Where is my pickup?", { ip: supportIp });
+  assert.equal(trackGuest.data.intent, "track");
+  assert.match(trackGuest.data.reply, /sign in/i);
+  const trackLinks = trackGuest.data.quickReplies.map((item) => item.href).filter(Boolean);
+  assert.ok(trackLinks.includes("pages/customer/auth.html"));
+  assert.ok(trackLinks.includes("pages/vendor/auth.html"));
+
+  const guestOrder = await chat("status SU-UNKNOWN1", { ip: supportIp });
+  assert.equal(guestOrder.data.intent, "track");
+  assert.match(guestOrder.data.reply, /SU-UNKNOWN1/);
+  assert.equal(guestOrder.data.card, undefined);
+
+  const human = await chat("I want to talk to a human", { ip: supportIp });
+  assert.equal(human.data.intent, "support");
+  assert.ok(human.data.quickReplies.some((item) => item.href === "pages/contact.html"));
+
+  const cancelGuest = await chat("cancel my pickup", { ip: supportIp });
+  assert.equal(cancelGuest.data.intent, "cancel");
+  assert.ok(cancelGuest.data.quickReplies.some((item) => item.href === "pages/customer/auth.html"));
+
+  const vendorInfo = await chat("How do I become a vendor?", { ip: supportIp });
+  assert.equal(vendorInfo.data.intent, "vendor");
+  assert.ok(vendorInfo.data.quickReplies.some((item) => item.href === "pages/vendor/auth.html"));
+
+  const help = await chat("What can you do?", { ip: supportIp });
+  assert.equal(help.data.intent, "help");
+  assert.match(help.data.reply, /price calculator/i);
+
+  const thanks = await chat("thanks", { ip: supportIp });
+  assert.equal(thanks.data.intent, "thanks");
+  assert.match(thanks.data.reply, /welcome/i);
+
+  const bye = await chat("bye", { ip: supportIp });
+  assert.equal(bye.data.intent, "goodbye");
+  assert.match(bye.data.reply, /See you soon/i);
+
+  const smallTalk = await chat("how are you?", { ip: supportIp });
+  assert.equal(smallTalk.data.intent, "smalltalk");
+
+  const fallback = await chat("blargle flargle", { ip: supportIp });
+  assert.equal(fallback.data.intent, "fallback");
+  assert.ok(fallback.data.quickReplies.length >= 3);
+
+  /* --- Signed-in customer context --- */
+  const chatCustomer = await client.signup("customer", "chat.customer@example.com", "Chat Customer");
+  const chatVendor = await client.signup("vendor", "chat.vendor@example.com", "Chat Vendor");
+  const setBusiness = await client.call("PATCH", "/api/me", {
+    cookie: chatVendor.cookie,
+    body: { businessName: "Chatterjee Recycling", phone: "+91 98111 33333" },
+  });
+  assert.equal(setBusiness.status, 200);
+
+  const created = await client.call("POST", "/api/orders", { cookie: chatCustomer.cookie, body: orderPayload() });
+  assert.equal(created.status, 201, created.text);
+  const orderId = created.data.order.id;
+
+  const askCustomer = (message) =>
+    client.call("POST", "/api/chat", { cookie: chatCustomer.cookie, ip: nextIp(), body: { message } });
+  const askVendor = (message, cookie = chatVendor.cookie) =>
+    client.call("POST", "/api/chat", { cookie, ip: nextIp(), body: { message } });
+
+  const customerHello = await askCustomer("hi");
+  assert.equal(customerHello.status, 200);
+  assert.match(customerHello.data.reply, /^Hi Chat!/);
+  assert.match(customerHello.data.reply, /1 active pickup/);
+
+  const trackOwn = await askCustomer("Track my pickup");
+  assert.equal(trackOwn.data.intent, "track");
+  assert.equal(trackOwn.data.card.type, "order");
+  assert.equal(trackOwn.data.card.id, orderId);
+  assert.equal(trackOwn.data.card.status, "new");
+  assert.equal(trackOwn.data.card.amount, SAMPLE_AMOUNT);
+  assert.equal(trackOwn.data.card.paymentStatus, "unpaid");
+  assert.ok(trackOwn.data.reply.includes(orderId));
+  assert.equal(
+    trackOwn.data.card.actions.find((action) => action.primary).href,
+    `pages/customer/order-confirmation.html?order=${orderId}`
+  );
+
+  const cancelOwn = await askCustomer("cancel my pickup");
+  assert.equal(cancelOwn.data.intent, "cancel");
+  assert.ok(cancelOwn.data.reply.includes(orderId));
+  assert.ok(cancelOwn.data.quickReplies.some((item) => item.href === "pages/customer/history.html"));
+
+  const stranger = await client.signup("customer", "chat.stranger@example.com", "Chat Stranger");
+  const strangerAsk = await client.call("POST", "/api/chat", {
+    cookie: stranger.cookie,
+    ip: nextIp(),
+    body: { message: `status ${orderId}` },
+  });
+  assert.equal(strangerAsk.data.intent, "track");
+  assert.equal(strangerAsk.data.card, undefined, "another customer must not see the order card");
+  assert.match(strangerAsk.data.reply, /couldn't find/i);
+
+  const accept = await client.call("POST", `/api/orders/${orderId}/accept`, { cookie: chatVendor.cookie });
+  assert.equal(accept.status, 200, accept.text);
+
+  const trackAccepted = await askCustomer(`status ${orderId}`);
+  assert.equal(trackAccepted.data.intent, "track");
+  assert.equal(trackAccepted.data.card.status, "accepted");
+  assert.equal(trackAccepted.data.card.vendorName, "Chatterjee Recycling");
+  assert.match(trackAccepted.data.reply, /Chatterjee Recycling accepted/);
+  assert.equal(
+    trackAccepted.data.card.actions.find((action) => action.primary).href,
+    `pages/customer/tracking.html?order=${orderId}`
+  );
+
+  /* --- Signed-in vendor context --- */
+  const vendorHello = await askVendor("hi");
+  assert.match(vendorHello.data.reply, /Hi Chatterjee Recycling!/);
+  assert.match(vendorHello.data.reply, /board/i);
+
+  const board = await askVendor("Show my board");
+  assert.equal(board.data.intent, "vendor");
+  assert.equal(board.data.card.type, "vendor");
+  assert.equal(board.data.card.stats.length, 4);
+  assert.ok(board.data.card.activeOrders.some((order) => order.id === orderId && order.status === "accepted"));
+  assert.ok(board.data.quickReplies.length >= 2);
+
+  const vendorBook = await askVendor("Book a pickup");
+  assert.equal(vendorBook.data.intent, "book");
+  assert.match(vendorBook.data.reply, /Vendors don't book pickups/i);
+
+  const vendorPay = await askVendor("How does payout work?");
+  assert.equal(vendorPay.data.intent, "payment");
+  assert.match(vendorPay.data.reply, /you pay the customer/i);
+  assert.match(vendorPay.data.reply, /demo mode/i, "demo mode should be clearly labelled when Razorpay keys are absent");
+  assert.ok(vendorPay.data.quickReplies.some((item) => item.href === "pages/vendor/dashboard.html"));
+  assert.ok(
+    !vendorPay.data.quickReplies.some((item) => String(item.href || "").includes("payment.html")),
+    "no payment desk link before arrival"
+  );
+
+  const enRoute = await client.call("POST", `/api/orders/${orderId}/status`, {
+    cookie: chatVendor.cookie,
+    body: { status: "en_route" },
+  });
+  assert.equal(enRoute.status, 200, enRoute.text);
+  const arrived = await client.call("POST", `/api/orders/${orderId}/status`, {
+    cookie: chatVendor.cookie,
+    body: { status: "arrived" },
+  });
+  assert.equal(arrived.status, 200, arrived.text);
+
+  const trackArrived = await askCustomer(`status ${orderId}`);
+  assert.equal(trackArrived.data.card.status, "arrived");
+  assert.match(trackArrived.data.reply, /arrived for/i);
+
+  const vendorPayArrived = await askVendor("How does payout work?");
+  assert.ok(
+    vendorPayArrived.data.quickReplies.some((item) => item.href === `pages/vendor/payment.html?order=${orderId}`),
+    "arrived orders should link straight to the payment desk"
+  );
+  assert.ok(vendorPayArrived.data.reply.includes(orderId));
+
+  const vendorTrack = await askVendor(`status ${orderId}`);
+  assert.equal(vendorTrack.data.intent, "track");
+  assert.equal(vendorTrack.data.card.id, orderId);
+  assert.equal(vendorTrack.data.card.status, "arrived");
+  assert.equal(
+    vendorTrack.data.card.actions.find((action) => action.primary).href,
+    `pages/vendor/payment.html?order=${orderId}`
+  );
+
+  /* A different vendor must not resolve the assigned order. */
+  const otherVendor = await client.login("vendor", "vendor@scrapuncle.in", "Scrap@1234");
+  assert.equal(otherVendor.status, 200);
+  const otherVendorTrack = await client.call("POST", "/api/chat", {
+    cookie: otherVendor.cookie,
+    ip: nextIp(),
+    body: { message: `status ${orderId}` },
+  });
+  assert.equal(otherVendorTrack.data.intent, "track");
+  assert.equal(otherVendorTrack.data.card, undefined);
+  assert.match(otherVendorTrack.data.reply, /couldn't find/i);
+
+  /* Unassigned preview: the first name and masked area only, never the full address. */
+  const secondOrder = await client.call("POST", "/api/orders", {
+    cookie: chatCustomer.cookie,
+    body: orderPayload({ pickupSlot: "11:00 - 1:00 PM" }),
+  });
+  assert.equal(secondOrder.status, 201, secondOrder.text);
+  const preview = await askVendor(`status ${secondOrder.data.order.id}`);
+  assert.equal(preview.data.intent, "track");
+  assert.equal(preview.data.card.type, "order");
+  assert.equal(preview.data.card.customerName, "Chat");
+  const previewJson = JSON.stringify(preview.data.card);
+  assert.ok(!previewJson.includes(SAMPLE_ADDRESS), "chat card must not leak the full pickup address");
+  assert.ok(!previewJson.includes("Flat 4B"));
+  assert.ok(!previewJson.includes("chat.customer@example.com"));
+  assert.equal(preview.data.card.actions.find((action) => action.primary).href, "pages/vendor/dashboard.html");
+
+  /* --- Chat rate limits: per IP for guests, per user when signed in --- */
+  const limitIp = "198.51.100.50";
+  for (let index = 0; index < 30; index++) {
+    const allowed = await chat("hi", { ip: limitIp });
+    assert.equal(allowed.status, 200, `guest chat request ${index + 1} should succeed`);
+  }
+  const blockedGuest = await chat("hi", { ip: limitIp });
+  assert.equal(blockedGuest.status, 429);
+  assert.ok(blockedGuest.data.retryAfter > 0);
+  assert.ok(blockedGuest.headers.get("retry-after"));
+
+  const limitUser = await client.signup("customer", "chat.limit@example.com", "Chat Limit");
+  for (let index = 0; index < 30; index++) {
+    const allowed = await client.call("POST", "/api/chat", {
+      cookie: limitUser.cookie,
+      ip: nextIp(),
+      body: { message: "hi" },
+    });
+    assert.equal(allowed.status, 200, `signed-in chat request ${index + 1} should succeed`);
+  }
+  const blockedUser = await client.call("POST", "/api/chat", {
+    cookie: limitUser.cookie,
+    ip: nextIp(),
+    body: { message: "hi" },
+  });
+  assert.equal(blockedUser.status, 429);
+  assert.ok(blockedUser.data.retryAfter > 0);
+  const guestStillAllowed = await chat("hi", { ip: "198.51.100.51" });
+  assert.equal(guestStillAllowed.status, 200, "authenticated rate limits must not block guests");
+});
+
 test("Razorpay-configured server: demo blocked, signature checks and webhook completion", async () => {
   const webhookSecret = "test_webhook_secret_123";
   const keySecret = "test_key_secret_456";
