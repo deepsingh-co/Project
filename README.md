@@ -23,7 +23,7 @@
 
 The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bundler. The backend is a **zero-dependency Node.js 22 server** using the built-in `node:sqlite` database, a small custom router, server-sent events for live updates, and `fetch` for the Razorpay REST API.
 
-> **Payment direction:** Scrap Uncle is a *selling* marketplace — the **vendor pays the customer** for the scrap at pickup. The payment desk is vendor-authenticated, only unlocks once the vendor has arrived, and records a receipt on both sides. If you need the opposite model (customer pays the vendor), the payment desk and order amounts need to be reversed — see [Payment model](#-payment-model).
+> **Payment model (confirmed):** Scrap Uncle is a *selling* marketplace — the **vendor pays the customer** for the scrap at pickup. The payment desk is vendor-authenticated, only unlocks once the vendor has arrived, and records a receipt on both sides.
 
 ---
 
@@ -308,8 +308,6 @@ Scrap Uncle follows the product copy used throughout the UI: **the vendor pays t
 4. Without keys, the desk offers a labelled **demo** payment (or cash), and records `paid-demo` / `paid-cash`.
 5. The order becomes `completed`; both histories and the customer receipt update over SSE.
 
-If the business should instead collect money **from** the customer, the payment desk needs to move behind customer auth, the amount sign flips, and the vendor payout copy changes — the current build intentionally keeps the vendor-pays-customer model.
-
 ### Razorpay setup
 
 1. Create an account at [dashboard.razorpay.com](https://dashboard.razorpay.com/) and generate API keys.
@@ -353,7 +351,6 @@ SQLite runs in WAL mode with a busy timeout. For a single small instance that is
 - **No email/SMS delivery** — notifications are in-app and over SSE only. Password reset and phone verification are not implemented.
 - **Location is vendor-reported** — the server stores what the vendor's browser sends; it is not independently verified.
 - **CDN assets** — Google Fonts, GSAP, Leaflet, and Razorpay checkout load from CDNs and need an internet connection. Illustrations, icons, and photos are local.
-- **Payment direction** — see the note above; the current build is vendor-pays-customer.
 
 ### Suggested next steps
 
