@@ -1131,7 +1131,7 @@ body {
 .toast-stack {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: 96px;
   z-index: 240;
   display: grid;
   gap: 10px;
@@ -1337,7 +1337,7 @@ body {
 
   .toast-stack {
     right: 14px;
-    bottom: 14px;
+    bottom: 92px;
     left: 14px;
     width: auto;
   }

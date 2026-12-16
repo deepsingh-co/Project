@@ -21,6 +21,8 @@
 
 **Scrap Uncle** lets households turn scrap into money in four steps: estimate the value, book a pickup slot, track the vendor live, and settle up at the doorstep. Vendors get a real-time board of nearby requests, an editable business profile, and a complete pickup history.
 
+The app also ships with a built-in **Scrap Assistant** chatbot on every page: it explains rates, parses messages like *"8 kg paper and 3 kg plastic"* into a live pickup estimate, can prefill a booking, and — once you sign in — answers questions about your actual pickups, payouts, and vendor board. It runs on a small deterministic server engine, so there is no external LLM, API key, or per-message cost.
+
 The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bundler. The backend is a **zero-dependency Node.js 22 server** using the built-in `node:sqlite` database, a small custom router, server-sent events for live updates, and `fetch` for the Razorpay REST API.
 
 > **Payment model (confirmed):** Scrap Uncle is a *selling* marketplace — the **vendor pays the customer** for the scrap at pickup. The payment desk is vendor-authenticated, only unlocks once the vendor has arrived, and records a receipt on both sides.
@@ -57,6 +59,7 @@ The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bun
 - **Payment desk** with Razorpay checkout, a cash-at-pickup fallback, and a clearly labelled demo mode when keys are not configured.
 
 ### General
+- **Scrap Assistant chatbot** floating on all 13 pages — animated launcher with a first-visit teaser, typing indicator, quick-reply chips, and rich cards for rates, pickup estimates, orders, and the vendor board. It remembers the conversation per signed-in account in `sessionStorage`, has a one-tap **New chat**, closes with `Escape`, and respects reduced-motion preferences.
 - About page with editorial split hero, floating trust badges, and scroll-triggered counters in the same cream/meadow system.
 - Contact page with validation, server-side rate limiting, and a keyless Leaflet/OpenStreetMap office map.
 - Fully responsive, accessible layouts using Poppins and the cream/paper/meadow-green reference palette — fluid grids and compact headers scale from 280px feature phones through tablets to wide laptops.
@@ -80,6 +83,7 @@ The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bun
 | Animation | [GSAP](https://gsap.com/) + ScrollTrigger (CDN) on the landing page, plus `assets/js/motion.js` |
 | Maps | [Leaflet](https://leafletjs.com/) + OpenStreetMap tiles |
 | Payments | [Razorpay Orders API](https://razorpay.com/docs/api/orders/) + checkout + webhooks |
+| Chatbot | Deterministic Node engine (`server/chat.js`) + vanilla JS widget — no external LLM |
 | Fonts / Icons | Google Fonts (Poppins), local line-icon sprite (`assets/images/icons.svg`) |
 
 No `npm install` is required — the server uses only Node built-ins.
@@ -108,6 +112,7 @@ Project/
 │       └── payment.html                # Payment desk (Razorpay / cash)
 ├── server/
 │   ├── server.js                       # HTTP server, router, API handlers, SSE, static files
+│   ├── chat.js                         # Scrap Assistant engine: intents, estimates, cards
 │   ├── db.js                           # Schema, migrations, demo seeding, WAL
 │   ├── security.js                     # Hashing, cookies, rate limiting, validation, headers
 │   └── config.js                       # Environment configuration
@@ -117,9 +122,11 @@ Project/
 │   ├── css/
 │   │   ├── theme.css                   # Shared tokens, type, buttons, fields, motion
 │   │   ├── app.css                     # Inner-page shell, flow steps, panels, badges, map frame
+│   │   ├── chat.css                    # Scrap Assistant widget styles, cards, responsive rules
 │   │   └── pages/                      # Page-scoped styles (auth, tracking, dashboards…)
 │   ├── js/
 │   │   ├── api.js                      # Shared API client, auth guard, SSE, toasts, icons
+│   │   ├── chat.js                     # Scrap Assistant floating widget (all pages)
 │   │   ├── motion.js                   # Reveals, count-ups, pointer tilt
 │   │   └── pages/                      # Page-scoped controllers
 │   └── images/
@@ -204,7 +211,7 @@ The sign-in pages read `/api/config` and show these credentials only when demo a
 npm test
 ```
 
-The suite boots the real server twice on free ports with temporary data directories: once in demo mode and once with fake Razorpay keys. It covers health/config, static serving, path-traversal blocking, CSP and security headers, signup/login/logout, CSRF and role guards, profile editing, the full order lifecycle, vendor visibility rules, live location events, notifications, demo/cash payments, rate limits, and Razorpay signature + webhook verification (including mismatched orders, wrong amounts, duplicates, and payment failures).
+The suite boots the real server twice on free ports with temporary data directories: once in demo mode and once with fake Razorpay keys. It covers health/config, static serving, path-traversal blocking, CSP and security headers, signup/login/logout, CSRF and role guards, profile editing, the full order lifecycle, vendor visibility rules, live location events, notifications, demo/cash payments, the chat assistant (validation, intents, estimate parsing, order/vendor context and isolation, rate limits), and Razorpay signature + webhook verification (including mismatched orders, wrong amounts, duplicates, and payment failures).
 
 ---
 
@@ -280,6 +287,7 @@ All routes are JSON, same-origin, and rate-limited. State-changing requests requ
 | `GET` | `/api/notifications` | session | List + unread count |
 | `POST` | `/api/notifications/read` | session | Mark one or all read |
 | `GET` | `/api/events` | session | SSE: `order:update`, `order:location`, `notification` |
+| `POST` | `/api/chat` | optional | Scrap Assistant reply (rate-limited 30/min per account or IP) |
 | `POST` | `/api/contact` | — | Contact form (rate-limited) |
 
 ---
@@ -289,7 +297,7 @@ All routes are JSON, same-origin, and rate-limited. State-changing requests requ
 - **Passwords** — scrypt with per-user salts; login compares against a dummy hash when the email is unknown so timing does not reveal account existence.
 - **Sessions** — random 32-byte tokens, stored hashed in SQLite, sent in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` when `COOKIE_SECURE=1`). Logout revokes the row.
 - **CSRF** — state-changing API requests are rejected when `Origin`/`Referer` is present and cross-origin.
-- **Rate limits** — per IP: 300 API req/min, 8 signups/10 min, 25 logins/5 min, 5 contact messages/10 min; per account: 8 failed logins/15 min, 10 orders/min, 60 order actions/min, 120 location updates/min, 20 payment attempts/min.
+- **Rate limits** — per IP: 300 API req/min, 8 signups/10 min, 25 logins/5 min, 5 contact messages/10 min; per account: 8 failed logins/15 min, 10 orders/min, 60 order actions/min, 120 location updates/min, 20 payment attempts/min, 30 chat messages/min (guests are limited per IP instead).
 - **Headers** — strict CSP with no inline scripts (`'self'` plus Razorpay/Leaflet/GSAP CDNs only), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and a restrictive `Permissions-Policy`.
 - **Input validation** — bounded JSON bodies (64 KB), strict content types, length/format checks on every field, and server-side recomputation of order amounts.
 - **Data exposure** — unassigned vendors see only the customer's first name and a masked area; exact address, phone, and coordinates are revealed after acceptance. Vendor history omits customer phone numbers. Password hashes never leave the server.
@@ -316,6 +324,30 @@ Scrap Uncle follows the product copy used throughout the UI: **the vendor pays t
 4. Restart the server. `/api/config` now reports `razorpayEnabled: true`, demo payments are refused, and cash remains available as a real fallback.
 
 The secret key is only read by the server and is never included in `/api/config` or any response.
+
+---
+
+## 💬 Scrap Assistant
+
+Every page loads the floating assistant from `assets/js/chat.js` + `assets/css/chat.css`; it calls `POST /api/chat` and renders the structured response as text, quick-reply chips, and cards. The engine lives in `server/chat.js` and is deliberately rule-based and deterministic:
+
+| You say | What happens |
+|---------|--------------|
+| "What are your scrap prices?" / "rate for metal" | Rate table card with Paper ₹10/kg, Plastic ₹15/kg, Metal ₹20/kg and the flat ₹10 service charge |
+| "8 kg paper and 3 kg plastic" / "paper 8 kg plastic 3 kg" | Parses weights and materials (including mixed pairings like "5 kg and 3 kg paper"), totals scrap value + service charge, shows an estimate card, and offers **Book this pickup** which prefills the customer's cart |
+| "I have 5 kg of scrap" | Asks which material and suggests chip options |
+| "Book a pickup" / "How do I get paid?" | Role-aware guidance: guests get sign-in links, customers get the booking flow, vendors get board/payout guidance |
+| "What time slots are available?" / "Do you serve Noida?" / "How does it work?" | Pickup slots, service-area and fee explanation |
+| "Track my pickup" / "status SU-…" | Signed-in customers see a live order card for their own latest/mentioned order; vendors can look up unassigned requests (first name + area only) or orders assigned to them |
+| "cancel my pickup" / "Show my board" | Cancellation guidance and vendor board stats with active orders |
+| Greetings, thanks, goodbyes, anything else | Friendly small talk and a helpful fallback menu |
+
+Context and privacy:
+
+- The server only looks up orders the caller is allowed to see: customers are scoped to their own orders, vendors to orders assigned to them plus unassigned new requests. Unassigned requests are reduced to the customer's first name, masked area, and public order fields — never the full address, phone, or email.
+- The client builds every node with `textContent`/DOM APIs, whitelists icon names and status tones, and only follows same-origin `http(s)` links from responses.
+- Estimates include the flat ₹10 service charge and are labelled as estimates; the final amount is confirmed after weighing, and the booking page recalculates totals server-side.
+- No LLM or third-party AI service is used, so replies are instant and work offline of any AI vendor (the server itself must be running).
 
 ---
 
@@ -351,6 +383,7 @@ SQLite runs in WAL mode with a busy timeout. For a single small instance that is
 - **No email/SMS delivery** — notifications are in-app and over SSE only. Password reset and phone verification are not implemented.
 - **Location is vendor-reported** — the server stores what the vendor's browser sends; it is not independently verified.
 - **CDN assets** — Google Fonts, GSAP, Leaflet, and Razorpay checkout load from CDNs and need an internet connection. Illustrations, icons, and photos are local.
+- **Rule-based chatbot** — the Scrap Assistant understands supported intents and estimate phrases rather than open-ended conversation. Swapping in an LLM later only requires replacing `buildChatReply` in `server/chat.js` while keeping the same response shape.
 
 ### Suggested next steps
 
