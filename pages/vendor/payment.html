@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../../assets/css/pages/vendor-payment.css" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
-<body class="app">
+<body class="app" data-role="vendor">
   <header class="app-header">
     <div class="app-header-inner">
       <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
@@ -65,7 +65,7 @@
         <div class="pay-amount-head">
           <div>
             <span class="pay-kicker">Amount due to customer</span>
-            <p class="pay-amount" id="amountDisplay">₹500.00</p>
+            <p class="pay-amount" id="amountDisplay">₹0.00</p>
             <p class="amount-note" id="amountNote">Loading order…</p>
           </div>
           <span class="icon-tile" aria-hidden="true">
@@ -73,74 +73,87 @@
           </span>
         </div>
 
-        <div class="segmented pay-tabs" role="tablist" aria-label="Payment method">
-          <button class="tab active" type="button" role="tab" aria-selected="true" onclick="openTab('upi')">UPI</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('card')">Card</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('wallet')">Wallet</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" onclick="openTab('cod')">Cash</button>
+        <div class="pay-notice" id="payNotice" hidden></div>
+
+        <div id="payFlow">
+          <div class="segmented pay-tabs" role="tablist" aria-label="Payment method">
+            <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="upi" data-pay-tab="UPI">UPI</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="card" data-pay-tab="Card" tabindex="-1">Card</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="wallet" data-pay-tab="Wallet" tabindex="-1">Wallet</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="cash" data-pay-tab="Cash" tabindex="-1">Cash</button>
+          </div>
+
+          <div id="upi" class="tab-content active" role="tabpanel">
+            <p class="cod-copy">Pay through any UPI app — GPay, PhonePe, Paytm and more. The customer receives the amount directly from your account.</p>
+            <button class="btn btn--block pay-btn" type="button" data-pay-method="UPI">
+              <span class="btn-label">Continue to secure checkout</span>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+            </button>
+          </div>
+
+          <div id="card" class="tab-content" role="tabpanel">
+            <p class="cod-copy">Card details are entered only on Razorpay's PCI-DSS compliant checkout — Scrap Uncle never sees or stores your card number.</p>
+            <button class="btn btn--block pay-btn" type="button" data-pay-method="Card">
+              <span class="btn-label">Continue to secure checkout</span>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+            </button>
+          </div>
+
+          <div id="wallet" class="tab-content" role="tabpanel">
+            <p class="cod-copy">Pay using a supported wallet such as Paytm, PhonePe or Amazon Pay inside the secure checkout.</p>
+            <button class="btn btn--block pay-btn" type="button" data-pay-method="Wallet">
+              <span class="btn-label">Continue to secure checkout</span>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+            </button>
+          </div>
+
+          <div id="cash" class="tab-content" role="tabpanel">
+            <p class="cod-copy">Hand the agreed amount to the customer in cash at pickup, then confirm below to close the order.</p>
+            <button class="btn btn--block pay-btn cod-btn" type="button" data-pay-cash>
+              <span class="btn-label">Confirm cash payment</span>
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+            </button>
+          </div>
         </div>
 
-        <div id="upi" class="tab-content active">
-          <div class="field">
-            <label for="upiId">UPI ID</label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-qr" /></svg>
-              <input id="upiId" type="text" placeholder="name@upi" autocomplete="off" />
-            </div>
-            <p class="field-hint">Ask the customer for their UPI handle before paying.</p>
+        <div id="payReceipt" class="pay-receipt" hidden>
+          <div class="receipt-check" aria-hidden="true">
+            <svg class="icon"><use href="../../assets/images/icons.svg#i-check-circle" /></svg>
           </div>
-          <button class="btn btn--block pay-btn" type="button" id="upiPayBtn">
-            Pay with UPI
-            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
-          </button>
-        </div>
-
-        <div id="card" class="tab-content">
-          <div class="field">
-            <label for="cardNumber">Card number</label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-card" /></svg>
-              <input id="cardNumber" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456" autocomplete="cc-number" />
+          <h2>Payment recorded</h2>
+          <p class="receipt-lede">The customer has been notified and this pickup is marked complete.</p>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>Order</dt>
+              <dd id="receiptOrder">—</dd>
             </div>
-          </div>
-          <div class="form-row">
-            <div class="field">
-              <label for="cardExpiry">Expiry</label>
-              <input id="cardExpiry" type="text" placeholder="MM/YY" autocomplete="cc-exp" />
+            <div class="summary-row">
+              <dt>Amount paid</dt>
+              <dd id="receiptAmount">—</dd>
             </div>
-            <div class="field">
-              <label for="cardCvv">CVV</label>
-              <input id="cardCvv" type="text" inputmode="numeric" placeholder="123" autocomplete="cc-csc" />
+            <div class="summary-row">
+              <dt>Method</dt>
+              <dd id="receiptMethod">—</dd>
             </div>
+            <div class="summary-row">
+              <dt>Reference</dt>
+              <dd id="receiptId">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Completed</dt>
+              <dd id="receiptTime">—</dd>
+            </div>
+          </dl>
+          <div class="receipt-actions">
+            <a class="btn btn--outline" href="dashboard.html#history">
+              View history
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-history" /></svg>
+            </a>
+            <a class="btn" href="dashboard.html">
+              Back to dashboard
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
+            </a>
           </div>
-          <button class="btn btn--block pay-btn" type="button" id="cardPayBtn">
-            Pay with card
-            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
-          </button>
-        </div>
-
-        <div id="wallet" class="tab-content">
-          <div class="field">
-            <label for="walletProvider">Wallet</label>
-            <select id="walletProvider">
-              <option value="">Select a wallet</option>
-              <option value="Paytm">Paytm</option>
-              <option value="PhonePe">PhonePe</option>
-              <option value="Amazon Pay">Amazon Pay</option>
-            </select>
-          </div>
-          <button class="btn btn--block pay-btn" type="button" id="walletPayBtn">
-            Pay via wallet
-            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
-          </button>
-        </div>
-
-        <div id="cod" class="tab-content">
-          <p class="cod-copy">Hand the agreed amount to the customer in cash at pickup, then confirm below to close the order.</p>
-          <button class="btn btn--block pay-btn cod-btn" type="button" onclick="cashOnDelivery()">
-            Confirm cash payment
-            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
-          </button>
         </div>
 
         <p class="pay-status" id="payStatus" role="status" aria-live="polite"></p>
@@ -169,10 +182,9 @@
           <span class="icon-tile icon-tile--ink" aria-hidden="true">
             <svg class="icon"><use href="../../assets/images/icons.svg#i-lock" /></svg>
           </span>
-          <h2 class="section-title mt-2">Demo checkout</h2>
-          <p class="section-sub">
-            No Razorpay key is configured, so payments are recorded as a
-            clearly labelled demo. No real money moves.
+          <h2 class="section-title mt-2" id="payModeTitle">Secure checkout</h2>
+          <p class="section-sub" id="payModeText">
+            Payments are created and verified on the Scrap Uncle server.
           </p>
         </div>
 
@@ -184,6 +196,7 @@
     </div>
   </main>
 
+  <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/pages/vendor-payment.js"></script>
   <script src="../../assets/js/motion.js"></script>
 </body>

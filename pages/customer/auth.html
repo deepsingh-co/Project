@@ -70,14 +70,17 @@
 
       <section class="auth-panel panel" data-reveal>
         <div class="auth-panel-head">
-          <span class="chip chip--green">Demo access</span>
+          <span class="chip chip--green">
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+            Secure account
+          </span>
           <h2>Welcome back</h2>
           <p>Sign in to estimate your scrap and book a pickup.</p>
         </div>
 
         <div class="segmented" role="tablist" aria-label="Account access">
-          <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="login-form" onclick="switchTab('login')">Login</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="signup-form" onclick="switchTab('signup')">Sign up</button>
+          <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="login-form" data-auth-tab="login">Login</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="signup-form" data-auth-tab="signup" tabindex="-1">Sign up</button>
         </div>
 
         <form id="login-form" class="form active-form" novalidate>
@@ -95,7 +98,7 @@
               <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required />
             </div>
           </div>
-          <p class="auth-hint">Demo mode — any valid email and password will sign you in.</p>
+          <p class="auth-hint">Sessions are protected with an encrypted, HttpOnly cookie.</p>
           <button class="btn btn--block submit-btn" type="submit">
             Login
             <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
@@ -103,6 +106,13 @@
         </form>
 
         <form id="signup-form" class="form" novalidate>
+          <div class="field">
+            <label for="signup-name">Full name</label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-user" /></svg>
+              <input id="signup-name" name="name" type="text" autocomplete="name" placeholder="e.g. Priya Sharma" maxlength="80" required />
+            </div>
+          </div>
           <div class="field">
             <label for="signup-email">Email</label>
             <div class="input-wrap">
@@ -124,7 +134,7 @@
               <input id="signup-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repeat your password" required />
             </div>
           </div>
-          <p class="auth-hint">Demo mode — details stay in this browser only.</p>
+          <p class="auth-hint">Use at least 8 characters with a letter and a number.</p>
           <button class="btn btn--block submit-btn" type="submit">
             Create account
             <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
@@ -133,6 +143,8 @@
 
         <p class="form-status" role="status" aria-live="polite"></p>
 
+        <p class="auth-hint demo-hint" id="demoHint" hidden></p>
+
         <p class="auth-switch">
           Collecting scrap instead? <a href="../vendor/auth.html">Use the vendor sign in</a>
         </p>
@@ -140,6 +152,7 @@
     </div>
   </main>
 
+  <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/pages/auth.js"></script>
   <script src="../../assets/js/motion.js"></script>
 </body>

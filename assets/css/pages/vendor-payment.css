@@ -123,6 +123,69 @@
   box-shadow: 0 10px 24px rgba(33, 28, 24, 0.2);
 }
 
+.pay-notice {
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  border: 1px solid #f0cf9a;
+  border-radius: 16px;
+  background: #fdf3e1;
+  color: #7a4a0d;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.pay-notice[hidden] {
+  display: none;
+}
+
+.pay-notice a {
+  color: inherit;
+  font-weight: 700;
+}
+
+#payFlow[hidden],
+.pay-receipt[hidden] {
+  display: none;
+}
+
+.pay-receipt {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  animation: su-rise 0.4s var(--ease) both;
+}
+
+.receipt-check {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  font-size: 1.5rem;
+}
+
+.pay-receipt h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.receipt-lede {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
 .pay-status {
   min-height: 1.5em;
   margin: 16px 0 0;

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/vendor-dashboard.css" />
 </head>
-<body class="app">
+<body class="app" data-role="vendor">
   <header class="app-header">
     <div class="app-header-inner">
       <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
@@ -49,8 +49,8 @@
         </span>
         <h1>Your pickup <em>board.</em></h1>
         <p class="lede">
-          Review incoming requests, accept the ones that fit your route, and
-          keep every payout transparent.
+          Review incoming requests, accept the ones that fit your route, share
+          your live location until pickup, and keep every payout transparent.
         </p>
       </div>
       <div class="page-head__aside">
@@ -124,17 +124,27 @@
       </div>
       <div class="orders-grid" id="newOrdersGrid"></div>
       <p class="empty-state" id="newOrdersEmpty" hidden>No new orders right now. New pickups will appear here.</p>
+
+      <div class="section-bar section-bar--sub">
+        <div>
+          <h2 class="section-title" id="active-title">In progress</h2>
+          <p class="section-sub">Accepted pickups — start navigation, mark arrival, then collect payment.</p>
+        </div>
+        <span class="badge badge--accepted" id="activeCountBadge">0 active</span>
+      </div>
+      <div class="orders-grid" id="activeOrdersGrid"></div>
+      <p class="empty-state" id="activeOrdersEmpty" hidden>Accepted pickups will appear here while you're on the job.</p>
     </section>
 
     <section id="history" class="page-section" aria-labelledby="history-title">
       <div class="section-bar">
         <div>
           <h2 class="section-title" id="history-title">Order history</h2>
-          <p class="section-sub">Accepted and rejected requests, kept for your records.</p>
+          <p class="section-sub">Completed, cancelled and declined requests, kept for your records.</p>
         </div>
       </div>
       <div class="orders-grid" id="historyGrid"></div>
-      <p class="empty-state" id="historyEmpty" hidden>Accepted and rejected orders will be listed here.</p>
+      <p class="empty-state" id="historyEmpty" hidden>Completed and declined orders will be listed here.</p>
     </section>
 
     <section id="tracking" class="page-section" aria-labelledby="tracking-title">
@@ -160,41 +170,101 @@
           <p class="section-sub">Your business details and coverage area.</p>
         </div>
       </div>
-      <div class="profile-card panel">
-        <div class="profile-head">
-          <div class="profile-avatar" aria-hidden="true">
-            <svg class="icon"><use href="../../assets/images/icons.svg#i-user" /></svg>
+      <div class="profile-grid">
+        <div class="profile-card panel">
+          <div class="profile-head">
+            <div class="profile-avatar" aria-hidden="true" id="profileInitial">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-user" /></svg>
+            </div>
+            <div>
+              <h3 id="profileName">Loading profile…</h3>
+              <p id="profileSummary">—</p>
+            </div>
+            <span class="badge badge--accepted">Verified</span>
           </div>
-          <div>
-            <h3>Scrap Vendor Pvt Ltd</h3>
-            <p>New Delhi · Doorstep pickups</p>
-          </div>
-          <span class="badge badge--accepted">Verified</span>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>Owner</dt>
+              <dd id="profileOwner">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Contact</dt>
+              <dd id="profilePhone">Not added</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Coverage</dt>
+              <dd id="profileCoverage">Not set</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Availability</dt>
+              <dd id="profileAvailability">Not set</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Base address</dt>
+              <dd id="profileAddress">Not set</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Signed in as</dt>
+              <dd><span id="profileEmail">—</span></dd>
+            </div>
+            <div class="summary-row">
+              <dt>Payment</dt>
+              <dd><a href="payment.html">Open payment desk</a></dd>
+            </div>
+          </dl>
         </div>
-        <dl class="summary-list">
-          <div class="summary-row">
-            <dt>Contact</dt>
-            <dd>+91 98765 43210</dd>
+
+        <form class="profile-card panel form" id="profileForm" novalidate>
+          <div class="panel-head">
+            <div>
+              <h2>Edit profile</h2>
+              <p class="section-sub">Shown to customers after you accept their pickup.</p>
+            </div>
+            <span class="icon-tile" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-edit" /></svg>
+            </span>
           </div>
-          <div class="summary-row">
-            <dt>Coverage</dt>
-            <dd>Doorstep pickups, 9 AM – 7 PM</dd>
+          <div class="form-row">
+            <div class="field">
+              <label for="profileBusinessName">Business name</label>
+              <input id="profileBusinessName" name="businessName" type="text" maxlength="100" placeholder="e.g. Sharma Scrap Traders" autocomplete="organization" />
+            </div>
+            <div class="field">
+              <label for="profileOwnerName">Owner name</label>
+              <input id="profileOwnerName" name="name" type="text" maxlength="80" placeholder="Your full name" autocomplete="name" required />
+            </div>
           </div>
-          <div class="summary-row">
-            <dt>Signed in as</dt>
-            <dd><span id="profileEmail">Guest vendor</span></dd>
+          <div class="form-row">
+            <div class="field">
+              <label for="profilePhoneInput">Phone</label>
+              <input id="profilePhoneInput" name="phone" type="tel" maxlength="24" placeholder="+91 98765 43210" autocomplete="tel" />
+            </div>
+            <div class="field">
+              <label for="profileAvailabilityInput">Availability</label>
+              <input id="profileAvailabilityInput" name="availability" type="text" maxlength="100" placeholder="e.g. Mon–Sat, 9 AM – 7 PM" />
+            </div>
           </div>
-          <div class="summary-row">
-            <dt>Payment</dt>
-            <dd><a href="payment.html">Open payment desk</a></dd>
+          <div class="field">
+            <label for="profileServiceArea">Service area</label>
+            <input id="profileServiceArea" name="serviceArea" type="text" maxlength="140" placeholder="e.g. Boisar, Palghar, Mira Road" />
           </div>
-        </dl>
+          <div class="field">
+            <label for="profileAddressInput">Base address</label>
+            <textarea id="profileAddressInput" name="address" rows="2" maxlength="300" placeholder="Where customers can find your yard"></textarea>
+          </div>
+          <p id="profileStatus" class="status-line" role="status" aria-live="polite"></p>
+          <button class="btn" type="submit">
+            <span class="btn-label">Save profile</span>
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
+          </button>
+        </form>
       </div>
     </section>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="../../assets/js/pages/vendor-dashboard.js" defer></script>
-  <script src="../../assets/js/motion.js" defer></script>
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/pages/vendor-dashboard.js"></script>
+  <script src="../../assets/js/motion.js"></script>
 </body>
 </html>

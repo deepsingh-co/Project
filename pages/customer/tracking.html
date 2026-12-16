@@ -10,13 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="../../assets/css/theme.css" />
   <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/tracking.css" />
 </head>
-<body class="app">
+<body class="app" data-role="customer">
   <header class="app-header">
     <div class="app-header-inner">
       <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
@@ -59,8 +58,8 @@
         </span>
         <h1>Follow the pickup, <em>live.</em></h1>
         <p class="lede">
-          Your pickup partner shares their location while they head to you.
-          The route updates automatically — permission is optional.
+          Once a vendor accepts your pickup, their live location appears here
+          and updates automatically until they arrive at your door.
         </p>
       </div>
       <div class="page-head__aside">
@@ -82,9 +81,9 @@
             <h2 class="section-title">On the map</h2>
             <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite">Loading map…</p>
           </div>
-          <span class="badge badge--accepted">
+          <span class="badge badge--accepted" id="trackingStateBadge">
             <span class="live-dot" aria-hidden="true"></span>
-            Live
+            <span id="trackingStateLabel">Live</span>
           </span>
         </div>
         <div class="map-frame">
@@ -109,7 +108,7 @@
               <dd id="trackingOrderId">—</dd>
             </div>
             <div class="summary-row">
-              <dt>Slot</dt>
+              <dt>Pickup</dt>
               <dd id="trackingSlot">—</dd>
             </div>
             <div class="summary-row">
@@ -117,39 +116,55 @@
               <dd id="trackingAddress">—</dd>
             </div>
             <div class="summary-row">
+              <dt>Vendor</dt>
+              <dd id="trackingVendor">—</dd>
+            </div>
+            <div class="summary-row">
               <dt>Payout</dt>
               <dd id="trackingAmount">—</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Payment</dt>
+              <dd id="trackingPayment">—</dd>
             </div>
           </dl>
         </div>
 
         <div class="panel panel--cream" data-reveal>
           <h2 class="section-title">Pickup journey</h2>
-          <ol class="track-steps">
-            <li class="is-done">
+          <ol class="track-steps" id="trackSteps">
+            <li data-step="placed">
               <span class="track-dot" aria-hidden="true"></span>
               <div><strong>Order placed</strong><p>Your slot is reserved.</p></div>
             </li>
-            <li class="is-active">
+            <li data-step="accepted">
+              <span class="track-dot" aria-hidden="true"></span>
+              <div><strong>Vendor accepted</strong><p>A verified partner is assigned to you.</p></div>
+            </li>
+            <li data-step="en_route">
               <span class="track-dot" aria-hidden="true"></span>
               <div><strong>Partner on the way</strong><p>Watch the live route above.</p></div>
             </li>
-            <li>
+            <li data-step="completed">
               <span class="track-dot" aria-hidden="true"></span>
               <div><strong>Weigh &amp; pay</strong><p>Final amount settles at the door.</p></div>
             </li>
           </ol>
-          <a class="btn btn--outline btn--block mt-3" href="order-confirmation.html">
+          <a class="btn btn--outline btn--block mt-3" href="order-confirmation.html" id="trackBackLink">
             Back to order
             <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow-left" /></svg>
+          </a>
+          <a class="btn btn--outline btn--block mt-2" href="history.html">
+            My orders
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-history" /></svg>
           </a>
         </div>
       </aside>
     </div>
   </main>
 
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/pages/tracking.js"></script>
   <script src="../../assets/js/motion.js"></script>
 </body>

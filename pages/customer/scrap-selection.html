@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/scrap-selection.css" />
 </head>
-<body class="app">
+<body class="app" data-role="customer">
   <header class="app-header">
     <div class="app-header-inner">
       <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
@@ -63,7 +63,7 @@
       </div>
       <div class="page-head__aside">
         <span class="chip chip--green">
-          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-spark" /></svg>
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-trending-up" /></svg>
           Live rates
         </span>
         <span class="chip">
@@ -88,7 +88,7 @@
             <label class="field-label" for="paper-weight">Weight (kg)</label>
             <div class="scrap-add">
               <input id="paper-weight" type="number" placeholder="e.g. 8" min="1" step="0.5" />
-              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+              <button class="btn btn--ink btn--sm" type="button" data-add-to-cart>Add</button>
             </div>
           </article>
 
@@ -104,7 +104,7 @@
             <label class="field-label" for="plastic-weight">Weight (kg)</label>
             <div class="scrap-add">
               <input id="plastic-weight" type="number" placeholder="e.g. 5" min="1" step="0.5" />
-              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+              <button class="btn btn--ink btn--sm" type="button" data-add-to-cart>Add</button>
             </div>
           </article>
 
@@ -120,7 +120,7 @@
             <label class="field-label" for="metal-weight">Weight (kg)</label>
             <div class="scrap-add">
               <input id="metal-weight" type="number" placeholder="e.g. 12" min="1" step="0.5" />
-              <button class="btn btn--ink btn--sm" type="button" onclick="addToCart(this)">Add</button>
+              <button class="btn btn--ink btn--sm" type="button" data-add-to-cart>Add</button>
             </div>
           </article>
         </div>
@@ -149,7 +149,7 @@
               <label for="customWeight">Weight (kg)</label>
               <input type="number" id="customWeight" placeholder="e.g. 2" min="1" step="0.5" />
             </div>
-            <button class="btn" type="button" onclick="addCustomScrap()">
+            <button class="btn" type="button" data-add-custom>
               Add custom scrap
               <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-plus" /></svg>
             </button>
@@ -189,7 +189,7 @@
 
           <p id="cartStatus" class="status-line" role="status" aria-live="polite"></p>
 
-          <button class="btn btn--block" type="button" onclick="proceed()">
+          <button class="btn btn--block" type="button" data-proceed>
             Choose a time slot
             <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-arrow" /></svg>
           </button>
@@ -209,6 +209,7 @@
     </div>
   </main>
 
+  <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/pages/scrap-selection.js"></script>
   <script src="../../assets/js/motion.js"></script>
 </body>

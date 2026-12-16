@@ -55,6 +55,28 @@
   border-radius: 22px;
 }
 
+/* Pickup marker rendered with a divIcon so no external marker image is needed. */
+.pickup-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 4px 14px rgba(33, 28, 24, 0.28);
+  animation: pickup-breathe 2.4s var(--ease) infinite;
+}
+
+.pickup-pin-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--green-strong);
+}
+
+@keyframes pickup-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(50, 217, 108, 0.4), 0 4px 14px rgba(33, 28, 24, 0.28); }
+  50% { box-shadow: 0 0 0 9px rgba(50, 217, 108, 0), 0 4px 14px rgba(33, 28, 24, 0.28); }
+}
+
 .tracking-aside {
   display: grid;
   gap: 18px;

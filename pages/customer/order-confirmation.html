@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../../assets/css/app.css" />
   <link rel="stylesheet" href="../../assets/css/pages/order-confirmation.css" />
 </head>
-<body class="app">
+<body class="app" data-role="customer">
   <header class="app-header">
     <div class="app-header-inner">
       <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
@@ -57,17 +57,17 @@
           </svg>
         </div>
 
-        <span class="eyebrow">
+        <span class="eyebrow" id="confirmEyebrow">
           <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check" /></svg>
           Booking confirmed
         </span>
-        <h1>Your pickup is <em>locked in.</em></h1>
-        <p class="lede">A verified vendor will arrive in your chosen window and pay you on the spot.</p>
+        <h1 id="confirmTitle">Your pickup is <em>locked in.</em></h1>
+        <p class="lede" id="confirmLede">A verified vendor will arrive in your chosen window and pay you on the spot.</p>
 
         <div class="order-ref">
           <span class="order-ref-label">Order ID</span>
           <span class="order-ref-value" id="orderIdDisplay">—</span>
-          <span class="badge badge--accepted">Confirmed</span>
+          <span class="badge badge--accepted" id="orderStatusBadge">Confirmed</span>
         </div>
 
         <dl class="summary-list confirm-summary">
@@ -90,11 +90,16 @@
           <strong>₹<span id="scrapAmountDisplay">—</span></strong>
         </div>
         <p class="field-hint">Final amount is confirmed after the vendor weighs your scrap at pickup.</p>
+        <p id="confirmStatus" class="status-line" role="status" aria-live="polite"></p>
 
         <div class="confirm-actions">
-          <a href="tracking.html" class="btn">
+          <a href="tracking.html" class="btn" id="trackOrderLink">
             Track this pickup
             <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-pin" /></svg>
+          </a>
+          <a href="history.html" class="btn btn--outline">
+            My orders
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-history" /></svg>
           </a>
           <a href="scrap-selection.html" class="btn btn--outline">
             Book another
@@ -151,6 +156,7 @@
     </div>
   </main>
 
+  <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/pages/order-confirmation.js"></script>
   <script src="../../assets/js/motion.js"></script>
 </body>

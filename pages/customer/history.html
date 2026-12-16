@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6e8cf" />
+  <meta name="color-scheme" content="light" />
+  <title>My orders — Scrap Uncle</title>
+  <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/theme.css" />
+  <link rel="stylesheet" href="../../assets/css/app.css" />
+  <link rel="stylesheet" href="../../assets/css/pages/customer-history.css" />
+</head>
+<body class="app" data-role="customer">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand-lockup" href="../../index.html" aria-label="Scrap Uncle home">
+        <img class="brand-logo" src="../../assets/images/logo-mark.svg" alt="" aria-hidden="true" />
+        <span class="brand-word">Scrap <span>Uncle</span></span>
+      </a>
+      <nav class="app-nav" id="app-primary-nav" aria-label="Primary">
+        <a href="../../index.html">Home</a>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+      </nav>
+      <div class="app-header-actions">
+        <a class="btn btn--outline header-cta" href="scrap-selection.html">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-plus" /></svg>
+          New pickup
+        </a>
+        <button class="icon-btn app-menu-toggle" type="button" aria-expanded="false" aria-label="Open menu" aria-controls="app-primary-nav">
+          <svg class="icon icon-menu" aria-hidden="true"><use href="../../assets/images/icons.svg#i-menu" /></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="../../assets/images/icons.svg#i-x" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main history-main">
+    <div class="page-head">
+      <div class="page-head__copy">
+        <span class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-history" /></svg>
+          Your pickups
+        </span>
+        <h1>Every pickup, <em>on record.</em></h1>
+        <p class="lede">
+          Track live pickups, cancel a request before a vendor accepts, and
+          revisit completed receipts — including the payout settled at your door.
+        </p>
+      </div>
+      <div class="page-head__aside">
+        <span class="chip chip--green">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+          Receipts saved
+        </span>
+      </div>
+    </div>
+
+    <div class="dash-stats" data-reveal-group>
+      <div class="stat-card">
+        <span class="icon-tile" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-activity" /></svg>
+        </span>
+        <div>
+          <strong id="statActive">0</strong>
+          <span>Active pickups</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="icon-tile icon-tile--gold" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-check-circle" /></svg>
+        </span>
+        <div>
+          <strong id="statCompleted">0</strong>
+          <span>Completed pickups</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="icon-tile icon-tile--ink" aria-hidden="true">
+          <svg class="icon"><use href="../../assets/images/icons.svg#i-wallet" /></svg>
+        </span>
+        <div>
+          <strong>₹<span id="statReceived">0</span></strong>
+          <span>Total received</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-tabs" role="tablist" aria-label="Order lists">
+      <button class="nav-link active" type="button" role="tab" aria-selected="true" data-history-tab="active">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-truck" /></svg>
+        Active pickups
+        <span class="tab-count" id="activeCount">0</span>
+      </button>
+      <button class="nav-link" type="button" role="tab" aria-selected="false" data-history-tab="history">
+        <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
+        History
+        <span class="tab-count" id="historyCount">0</span>
+      </button>
+    </div>
+
+    <section id="activePanel" aria-label="Active pickups">
+      <div class="orders-grid" id="activeOrdersGrid"></div>
+      <p class="empty-state" id="activeEmpty" hidden>
+        No active pickups. <a href="scrap-selection.html">Book a doorstep pickup</a> and it will appear here instantly.
+      </p>
+    </section>
+
+    <section id="historyPanel" aria-label="Pickup history" hidden>
+      <div class="orders-grid" id="historyOrdersGrid"></div>
+      <p class="empty-state" id="historyEmpty" hidden>Completed and cancelled pickups will be saved here.</p>
+    </section>
+  </main>
+
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/pages/customer-history.js"></script>
+  <script src="../../assets/js/motion.js"></script>
+</body>
+</html>

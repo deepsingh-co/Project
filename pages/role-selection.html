@@ -42,7 +42,7 @@
     <div class="role-hero">
       <div class="role-intro" data-reveal>
         <span class="eyebrow">
-          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-spark" /></svg>
+          <svg class="icon" aria-hidden="true"><use href="../assets/images/icons.svg#i-recycle" /></svg>
           Start here
         </span>
         <h1>Pick a side.<br /><em>Both win.</em></h1>
@@ -68,8 +68,7 @@
 
       <div class="role-cards" data-reveal-group>
         <div class="role-card role-card--customer" role="button" tabindex="0"
-             onclick="selectRole('customer')" onkeydown="handleRoleKey(event, 'customer')"
-             aria-label="Continue as a customer">
+             data-role="customer" aria-label="Continue as a customer">
           <div class="role-card-top">
             <span class="chip chip--green">For households</span>
             <span class="role-arrow" aria-hidden="true">
@@ -85,8 +84,7 @@
         </div>
 
         <div class="role-card role-card--vendor" role="button" tabindex="0"
-             onclick="selectRole('vendor')" onkeydown="handleRoleKey(event, 'vendor')"
-             aria-label="Continue as a vendor">
+             data-role="vendor" aria-label="Continue as a vendor">
           <div class="role-card-top">
             <span class="chip">For recyclers</span>
             <span class="role-arrow" aria-hidden="true">

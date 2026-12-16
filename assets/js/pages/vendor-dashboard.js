@@ -1,308 +1,684 @@
-/* Vendor dashboard — renders orders saved by the customer flow, handles
-   accept/reject decisions, navigation, logout, and the live Leaflet map. */
+/* Vendor dashboard — live order board backed by the Scrap Uncle API.
+   Handles accept/reject, navigation status, live location sharing with the
+   customer until pickup, order history, and editable business profile. */
 
-const ORDERS_KEY = "scrapuncle.orders";
-const SESSION_KEY = "scrapuncle.user";
+(() => {
+  "use strict";
 
-let vendorMap = null;
-let mapReady = false;
-
-function readJSON(key, fallback) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || "null");
-    return value ?? fallback;
-  } catch (error) {
-    return fallback;
-  }
-}
-
-function saveOrders(orders) {
-  try {
-    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-  } catch (error) {
-    /* The dashboard still works for this visit. */
-  }
-}
-
-function isoDate(offsetDays) {
-  const date = new Date();
-  date.setDate(date.getDate() + offsetDays);
-  return date.toISOString().slice(0, 10);
-}
-
-function seedOrders() {
-  if (localStorage.getItem(ORDERS_KEY) !== null) return readJSON(ORDERS_KEY, []);
-  const demo = [
-    {
-      id: "SU-1042",
-      customer: "Anurudh Singh",
-      email: "anurudh@example.com",
-      date: isoDate(1),
-      time: "10:00 - 12:00 PM",
-      address: "Connaught Place, New Delhi",
-      amount: 450,
-      items: [{ name: "Paper Scrap", weight: 20, rate: 10, cost: 200 }],
-      status: "new",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "SU-1038",
-      customer: "Swayam",
-      email: "swayam@example.com",
-      date: isoDate(-5),
-      time: "2:00 - 4:00 PM",
-      address: "Dwarka, Boisar",
-      amount: 550,
-      items: [{ name: "Metal Scrap", weight: 25, rate: 20, cost: 500 }],
-      status: "accepted",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "SU-1031",
-      customer: "Kajal",
-      email: "kajal@example.com",
-      date: isoDate(-10),
-      time: "11:00 - 1:00 PM",
-      address: "Rohini, Nallasopara",
-      amount: 300,
-      items: [{ name: "Plastic Scrap", weight: 20, rate: 15, cost: 300 }],
-      status: "rejected",
-      createdAt: new Date().toISOString(),
-    },
-  ];
-  saveOrders(demo);
-  return demo;
-}
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => {
-    const entities = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character];
-  });
-}
-
-function formatDate(value) {
-  if (!value) return "Not set";
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return escapeHtml(value);
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
-function statusBadge(status) {
-  const map = {
-    accepted: { className: "badge--accepted", label: "Accepted" },
-    rejected: { className: "badge--rejected", label: "Rejected" },
-    new: { className: "badge--new", label: "New request" },
+  const ICON = (name) => window.SU.icon(name);
+  const state = {
+    user: null,
+    newOrders: [],
+    activeOrders: [],
+    historyOrders: [],
+    loaded: false,
   };
-  const statusInfo = map[status] || map.new;
-  return `<span class="badge ${statusInfo.className}">${statusInfo.label}</span>`;
-}
 
-function orderCard(order, withActions) {
-  const itemCount = Array.isArray(order.items) ? order.items.length : 0;
-  const itemNames = Array.isArray(order.items)
-    ? order.items.map((item) => item.name).filter(Boolean).slice(0, 2).join(", ")
-    : "";
-  const amount = Number(order.amount || 0).toFixed(2);
+  let vendorMap = null;
+  let mapReady = false;
+  let vendorMarker = null;
+  let pickupLayer = null;
+  const geoState = {
+    watchId: null,
+    denied: false,
+    lastPos: null,
+    lastSentAt: 0,
+    lastSentKey: "",
+    sending: false,
+  };
+  let reloadTimer = null;
 
-  return `
-    <article class="order-card" data-order-id="${escapeHtml(order.id)}">
-      <div class="order-card-top">
-        <div>
-          <span class="order-kicker">${escapeHtml(order.id)}</span>
-          <h3>${escapeHtml(order.customer || "Customer")}</h3>
-        </div>
-        ${statusBadge(order.status)}
-      </div>
-      <dl class="order-meta">
-        <div>
-          <dt>Pickup</dt>
-          <dd>${formatDate(order.date)}<span>${escapeHtml(order.time || "Time not set")}</span></dd>
-        </div>
-        <div>
-          <dt>Address</dt>
-          <dd>${escapeHtml(order.address || "Not provided")}</dd>
-        </div>
-        <div>
-          <dt>Scrap</dt>
-          <dd>${itemCount} item${itemCount === 1 ? "" : "s"}${
-            itemNames ? `<span>${escapeHtml(itemNames)}</span>` : ""
-          }</dd>
-        </div>
-      </dl>
-      <div class="order-card-foot">
-        <div class="order-amount">
-          <span>Payout</span>
-          <strong>₹${amount}</strong>
-        </div>
-        ${
-          withActions
-            ? `<div class="actions">
-                 <button class="accept" type="button" data-action="accepted">
-                   <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-check"/></svg>
-                   Accept
-                 </button>
-                 <button class="reject" type="button" data-action="rejected">
-                   <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-x"/></svg>
-                   Reject
-                 </button>
-               </div>`
-            : ""
-        }
-      </div>
-    </article>`;
-}
+  /* ------------------------------------------------------------------ */
+  /* Rendering                                                           */
+  /* ------------------------------------------------------------------ */
 
-function renderOrders() {
-  const orders = seedOrders();
-  const newGrid = document.getElementById("newOrdersGrid");
-  const historyGrid = document.getElementById("historyGrid");
-  const newEmpty = document.getElementById("newOrdersEmpty");
-  const historyEmpty = document.getElementById("historyEmpty");
-
-  const fresh = orders.filter((order) => order.status === "new");
-  const handled = orders.filter((order) => order.status !== "new");
-
-  if (newGrid) newGrid.innerHTML = fresh.map((order) => orderCard(order, true)).join("");
-  if (historyGrid) historyGrid.innerHTML = handled.map((order) => orderCard(order, false)).join("");
-  if (newEmpty) newEmpty.hidden = fresh.length > 0;
-  if (historyEmpty) historyEmpty.hidden = handled.length > 0;
-
-  const accepted = orders.filter((order) => order.status === "accepted");
-  const payout = accepted.reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
-  const statNew = document.getElementById("statNew");
-  const statAccepted = document.getElementById("statAccepted");
-  const statPayout = document.getElementById("statPayout");
-  const newCountBadge = document.getElementById("newCountBadge");
-
-  if (statNew) statNew.textContent = String(fresh.length);
-  if (statAccepted) statAccepted.textContent = String(accepted.length);
-  if (statPayout) statPayout.textContent = payout.toFixed(0);
-  if (newCountBadge) {
-    newCountBadge.textContent = `${fresh.length} waiting`;
+  function statusBadge(status) {
+    const meta = window.SU.statusMeta(status);
+    return `<span class="badge ${meta.badge}">${ICON(meta.icon)}${window.SU.escapeHtml(meta.label)}</span>`;
   }
-}
 
-function decideOrder(orderId, status) {
-  const orders = readJSON(ORDERS_KEY, []);
-  const order = orders.find((item) => item.id === orderId);
-  if (!order) return;
-  order.status = status;
-  order.decidedAt = new Date().toISOString();
-  saveOrders(orders);
-  renderOrders();
-}
+  function paymentBadge(status) {
+    if (!status || status === "unpaid") return "";
+    const meta = window.SU.paymentMeta(status);
+    return `<span class="pay-state ${meta.className}">${window.SU.escapeHtml(meta.label)}</span>`;
+  }
 
-function showSection(sectionId) {
-  document.querySelectorAll(".page-section").forEach((section) => {
-    section.classList.toggle("active", section.id === sectionId);
-  });
-  document.querySelectorAll(".nav-link").forEach((button) => {
-    button.classList.toggle("active", button.dataset.section === sectionId);
-  });
-  if (sectionId === "tracking") {
-    initVendorMap();
+  function orderCard(order, mode) {
+    const itemCount = Array.isArray(order.items) ? order.items.length : 0;
+    const weight = window.SU.itemsWeight(order.items);
+    const summary = window.SU.itemsSummary(order.items, 2);
+    const customer = order.customerName || "Customer";
+    const address = order.address || order.addressPreview || "Address shared after accepting";
+    const phone = order.customerPhone || "";
+    const amount = Number(order.finalAmount ?? order.amount ?? 0);
+    const isAssigned = mode !== "new";
+
+    let actions = "";
+    if (mode === "new") {
+      actions = `
+        <div class="actions">
+          <button class="accept" type="button" data-action="accept">
+            ${ICON("check")} Accept
+          </button>
+          <button class="reject" type="button" data-action="reject">
+            ${ICON("x")} Reject
+          </button>
+        </div>`;
+    } else if (mode === "active") {
+      if (order.status === "accepted") {
+        actions = `
+          <div class="actions">
+            <button class="accept" type="button" data-action="en_route">
+              ${ICON("navigation")} Start navigation
+            </button>
+            <button class="ghost" type="button" data-action="arrived">
+              ${ICON("pin")} Arrived
+            </button>
+          </div>`;
+      } else if (order.status === "en_route") {
+        actions = `
+          <div class="actions">
+            <button class="accept" type="button" data-action="arrived">
+              ${ICON("pin")} Mark arrived
+            </button>
+          </div>`;
+      } else if (order.status === "arrived") {
+        actions = `
+          <div class="actions">
+            <a class="accept" href="payment.html?order=${encodeURIComponent(order.id)}">
+              ${ICON("rupee")} Collect payment
+            </a>
+          </div>`;
+      }
+    }
+
+    const vendorPayoutLabel =
+      mode === "history" && order.status === "completed" ? "Paid out" : "Payout due";
+
+    return `
+      <article class="order-card${order.status === "rejected" ? " is-rejected" : ""}" data-order-id="${window.SU.escapeHtml(order.id)}">
+        <div class="order-card-top">
+          <div>
+            <span class="order-kicker">${window.SU.escapeHtml(order.id)} · ${window.SU.escapeHtml(window.SU.timeAgo(order.createdAt))}</span>
+            <h3>${window.SU.escapeHtml(customer)}</h3>
+          </div>
+          <div class="order-badges">
+            ${statusBadge(order.status)}
+            ${paymentBadge(order.paymentStatus)}
+          </div>
+        </div>
+        <dl class="order-meta">
+          <div>
+            <dt>Pickup</dt>
+            <dd>${window.SU.formatDate(order.pickupDate)}<span>${window.SU.escapeHtml(order.pickupSlot || "Slot not set")}</span></dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>${window.SU.escapeHtml(address)}${
+              order.note ? `<span>Note: ${window.SU.escapeHtml(order.note)}</span>` : ""
+            }</dd>
+          </div>
+          <div>
+            <dt>Scrap</dt>
+            <dd>${itemCount} item${itemCount === 1 ? "" : "s"} · ${weight} kg${
+              summary ? `<span>${window.SU.escapeHtml(summary)}</span>` : ""
+            }</dd>
+          </div>
+          ${
+            isAssigned && phone
+              ? `<div><dt>Phone</dt><dd><a href="tel:${window.SU.escapeHtml(phone.replace(/[^\d+]/g, ""))}">${window.SU.escapeHtml(phone)}</a></dd></div>`
+              : ""
+          }
+          ${
+            order.status === "completed" && order.completedAt
+              ? `<div><dt>Completed</dt><dd>${window.SU.escapeHtml(window.SU.formatDateTime(order.completedAt))}${
+                  order.paymentMethod ? `<span>${window.SU.escapeHtml(order.paymentMethod)}</span>` : ""
+                }</dd></div>`
+              : ""
+          }
+        </dl>
+        <div class="order-card-foot">
+          <div class="order-amount">
+            <span>${vendorPayoutLabel}</span>
+            <strong>${window.SU.money(amount)}</strong>
+          </div>
+          ${actions}
+        </div>
+      </article>`;
+  }
+
+  function renderOrders() {
+    const newGrid = document.getElementById("newOrdersGrid");
+    const activeGrid = document.getElementById("activeOrdersGrid");
+    const historyGrid = document.getElementById("historyGrid");
+    const newEmpty = document.getElementById("newOrdersEmpty");
+    const activeEmpty = document.getElementById("activeOrdersEmpty");
+    const historyEmpty = document.getElementById("historyEmpty");
+
+    if (newGrid) newGrid.innerHTML = state.newOrders.map((order) => orderCard(order, "new")).join("");
+    if (activeGrid) activeGrid.innerHTML = state.activeOrders.map((order) => orderCard(order, "active")).join("");
+    if (historyGrid) historyGrid.innerHTML = state.historyOrders.map((order) => orderCard(order, "history")).join("");
+
+    if (newEmpty) newEmpty.hidden = state.newOrders.length > 0;
+    if (activeEmpty) activeEmpty.hidden = state.activeOrders.length > 0;
+    if (historyEmpty) historyEmpty.hidden = state.historyOrders.length > 0;
+
+    const statNew = document.getElementById("statNew");
+    const statAccepted = document.getElementById("statAccepted");
+    const statPayout = document.getElementById("statPayout");
+    const newCountBadge = document.getElementById("newCountBadge");
+    const activeCountBadge = document.getElementById("activeCountBadge");
+
+    const scheduled = state.activeOrders.reduce((sum, order) => sum + (Number(order.finalAmount ?? order.amount) || 0), 0);
+    if (statNew) statNew.textContent = String(state.newOrders.length);
+    if (statAccepted) statAccepted.textContent = String(state.activeOrders.length);
+    if (statPayout) statPayout.textContent = Math.round(scheduled).toLocaleString("en-IN");
+    if (newCountBadge) newCountBadge.textContent = `${state.newOrders.length} waiting`;
+    if (activeCountBadge) activeCountBadge.textContent = `${state.activeOrders.length} active`;
+
+    renderMapPickups();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Data loading                                                        */
+  /* ------------------------------------------------------------------ */
+
+  async function loadOrders() {
+    try {
+      const payload = await window.SU.api("/vendor/orders");
+      state.newOrders = payload.newOrders || [];
+      state.activeOrders = payload.activeOrders || [];
+      state.historyOrders = payload.historyOrders || [];
+      state.loaded = true;
+      renderOrders();
+      syncLocationSharing();
+      return true;
+    } catch (error) {
+      if (error?.status === 401) {
+        window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+        return false;
+      }
+      if (error?.status === 403) {
+        window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+        return false;
+      }
+      window.SU.toast(error?.message || "Could not refresh orders.", "error");
+      return false;
+    }
+  }
+
+  function scheduleReload() {
+    window.clearTimeout(reloadTimer);
+    reloadTimer = window.setTimeout(loadOrders, 260);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Order actions                                                       */
+  /* ------------------------------------------------------------------ */
+
+  const ACTION_CONFIG = {
+    accept: {
+      path: (id) => `/orders/${encodeURIComponent(id)}/accept`,
+      body: undefined,
+      success: "Pickup accepted. The customer has been notified.",
+    },
+    reject: {
+      path: (id) => `/orders/${encodeURIComponent(id)}/reject`,
+      body: { reason: "" },
+      success: "Request declined and removed from your board.",
+    },
+    en_route: {
+      path: (id) => `/orders/${encodeURIComponent(id)}/status`,
+      body: { status: "en_route" },
+      success: "Navigation started — the customer can now follow your live location.",
+    },
+    arrived: {
+      path: (id) => `/orders/${encodeURIComponent(id)}/status`,
+      body: { status: "arrived" },
+      success: "Marked as arrived. Collect payment at the doorstep to complete the order.",
+    },
+  };
+
+  async function runAction(orderId, action, button) {
+    const config = ACTION_CONFIG[action];
+    if (!config) return;
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.classList.add("is-busy");
+    button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>Working…`;
+
+    try {
+      await window.SU.api(config.path(orderId), {
+        method: "POST",
+        body: config.body,
+      });
+      window.SU.toast(config.success, "success");
+      await loadOrders();
+      if (action === "accept" || action === "en_route") {
+        ensureGeolocation();
+      }
+    } catch (error) {
+      if (error?.status === 401) {
+        window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+        return;
+      }
+      window.SU.toast(error?.message || "That action could not be completed.", "error");
+      button.innerHTML = original;
+      button.disabled = false;
+      button.classList.remove("is-busy");
+      await loadOrders();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Sections                                                            */
+  /* ------------------------------------------------------------------ */
+
+  const SECTIONS = ["orders", "history", "tracking", "profile"];
+
+  function highlightOrder(orderId) {
+    if (!orderId) return;
+    const card = document.querySelector(`[data-order-id="${CSS.escape(orderId)}"]`);
+    if (!card) return;
+    card.classList.add("is-highlighted");
+    window.setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 140);
+  }
+
+  function showSection(sectionId, { updateHash = true } = {}) {
+    if (!SECTIONS.includes(sectionId)) sectionId = "orders";
+    document.querySelectorAll(".page-section").forEach((section) => {
+      section.classList.toggle("active", section.id === sectionId);
+    });
+    document.querySelectorAll(".nav-link").forEach((button) => {
+      const active = button.dataset.section === sectionId;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-current", active ? "page" : "false");
+    });
+    if (sectionId === "tracking") {
+      initVendorMap();
+      window.setTimeout(() => vendorMap?.invalidateSize(), 120);
+    }
+    if (updateHash) {
+      try {
+        history.replaceState(null, "", `${location.pathname}${location.search}#${sectionId}`);
+      } catch (error) {
+        /* Fine if the browser blocks history updates. */
+      }
+    }
+  }
+
+  function applyDeepLink() {
+    const params = new URLSearchParams(location.search);
+    const orderId = params.get("order");
+    const hash = location.hash.replace("#", "");
+    let targetSection = SECTIONS.includes(hash) ? hash : "orders";
+
+    if (orderId) {
+      if (state.activeOrders.some((order) => order.id === orderId)) targetSection = "orders";
+      else if (state.historyOrders.some((order) => order.id === orderId)) targetSection = "history";
+      else if (state.newOrders.some((order) => order.id === orderId)) targetSection = "orders";
+    }
+    showSection(targetSection, { updateHash: false });
+    if (orderId) window.setTimeout(() => highlightOrder(orderId), 120);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Profile                                                             */
+  /* ------------------------------------------------------------------ */
+
+  const profileFields = {
+    name: "profileOwnerName",
+    businessName: "profileBusinessName",
+    phone: "profilePhoneInput",
+    availability: "profileAvailabilityInput",
+    serviceArea: "profileServiceArea",
+    address: "profileAddressInput",
+  };
+
+  function renderProfile() {
+    const user = state.user;
+    if (!user) return;
+    const displayName = user.businessName || user.name || "Vendor";
+    const setText = (id, value) => {
+      const node = document.getElementById(id);
+      if (node) node.textContent = value;
+    };
+    setText("profileName", displayName);
+    setText("profileSummary", user.serviceArea ? `${user.serviceArea} · Doorstep pickups` : "Doorstep pickups");
+    setText("profileOwner", user.name || "—");
+    setText("profilePhone", user.phone || "Not added");
+    setText("profileCoverage", user.serviceArea || "Not set");
+    setText("profileAvailability", user.availability || "Not set");
+    setText("profileAddress", user.address || "Not set");
+    setText("profileEmail", user.email || "—");
+
+    const initial = document.getElementById("profileInitial");
+    if (initial) {
+      initial.textContent = displayName.trim().charAt(0).toUpperCase() || "V";
+      initial.setAttribute("aria-hidden", "true");
+    }
+
+    Object.entries(profileFields).forEach(([key, id]) => {
+      const input = document.getElementById(id);
+      if (input && document.activeElement !== input) input.value = user[key] || "";
+    });
+  }
+
+  function setupProfileForm() {
+    const form = document.getElementById("profileForm");
+    const status = document.getElementById("profileStatus");
+    if (!form) return;
+
+    const announce = (message, kind) => {
+      if (!status) return;
+      status.textContent = message;
+      status.dataset.state = kind || "";
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      const label = button?.querySelector(".btn-label");
+      const payload = {};
+      Object.entries(profileFields).forEach(([key, id]) => {
+        const input = document.getElementById(id);
+        if (input) payload[key] = input.value.trim();
+      });
+
+      if ((payload.name || "").length < 2) {
+        announce("Enter the owner's name (at least 2 characters).", "error");
+        document.getElementById("profileOwnerName")?.focus();
+        return;
+      }
+
+      if (button) button.disabled = true;
+      if (label) label.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>Saving…`;
+      announce("Saving your profile…");
+
+      try {
+        const result = await window.SU.api("/me", { method: "PATCH", body: payload });
+        state.user = result.user;
+        renderProfile();
+        announce("Profile saved. Customers now see these details.", "success");
+        window.SU.toast("Profile updated.", "success");
+      } catch (error) {
+        if (error?.status === 401) {
+          window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+          return;
+        }
+        announce(error?.message || "Could not save your profile.", "error");
+      } finally {
+        if (button) button.disabled = false;
+        if (label) label.textContent = "Save profile";
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Live location sharing                                               */
+  /* ------------------------------------------------------------------ */
+
+  function setMapStatus(message, kind) {
+    const statusNode = document.getElementById("mapStatus");
+    if (!statusNode) return;
+    statusNode.textContent = message;
+    statusNode.dataset.state = kind || "";
+  }
+
+  function activeLocationKey() {
+    return state.activeOrders
+      .map((order) => order.id)
+      .sort()
+      .join(",");
+  }
+
+  function syncLocationSharing() {
+    const key = activeLocationKey();
+    if (key !== geoState.lastSentKey) {
+      geoState.lastSentKey = key;
+      geoState.lastSentAt = 0;
+    }
+    if (state.activeOrders.length && !geoState.denied) ensureGeolocation();
+    if (!state.activeOrders.length && geoState.watchId !== null) {
+      navigator.geolocation.clearWatch(geoState.watchId);
+      geoState.watchId = null;
+    }
+    refreshMapStatus();
+  }
+
+  function ensureGeolocation() {
+    if (geoState.watchId !== null || geoState.denied) {
+      refreshMapStatus();
+      return;
+    }
+    if (!navigator.geolocation) {
+      geoState.denied = true;
+      refreshMapStatus("This browser does not support location sharing.");
+      return;
+    }
+    refreshMapStatus();
+    geoState.watchId = navigator.geolocation.watchPosition(
+      handlePosition,
+      handleGeoError,
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+  }
+
+  function refreshMapStatus(message, kind) {
+    if (message) {
+      setMapStatus(message, kind);
+      return;
+    }
+    const active = state.activeOrders.length > 0;
+    if (!active) {
+      setMapStatus(
+        geoState.lastPos
+          ? "No active pickups. Location sharing is paused until you accept one."
+          : "Location sharing starts automatically when you accept a pickup."
+      );
+      return;
+    }
+    if (geoState.denied) {
+      setMapStatus("Location permission unavailable — customers cannot see your live location until you allow it.", "error");
+      return;
+    }
+    if (geoState.lastPos) {
+      setMapStatus("Live location connected — customers can follow your route until pickup completes.", "success");
+      return;
+    }
+    setMapStatus("Waiting for location permission to start sharing your live location…");
+  }
+
+  function handleGeoError(error) {
+    if (error?.code === 1) {
+      geoState.denied = true;
+      if (geoState.watchId !== null) {
+        try {
+          navigator.geolocation.clearWatch(geoState.watchId);
+        } catch (clearError) {
+          /* ignore */
+        }
+        geoState.watchId = null;
+      }
+      refreshMapStatus("Location permission was blocked. Allow location access to share your route with customers.", "error");
+      return;
+    }
+    setMapStatus("Live location is temporarily unavailable. We'll retry automatically.", "");
+  }
+
+  async function handlePosition(position) {
+    const lat = Number(position.coords.latitude.toFixed(6));
+    const lng = Number(position.coords.longitude.toFixed(6));
+    geoState.lastPos = { lat, lng };
+    updateMapVendorMarker();
+
+    if (!state.activeOrders.length) {
+      refreshMapStatus();
+      return;
+    }
+
+    const now = Date.now();
+    const moved =
+      !geoState.lastSentPos ||
+      Math.abs(lat - geoState.lastSentPos.lat) > 0.0002 ||
+      Math.abs(lng - geoState.lastSentPos.lng) > 0.0002;
+    const elapsed = now - geoState.lastSentAt;
+    const due = geoState.lastSentAt === 0 || elapsed >= 8000 || (moved && elapsed >= 3000);
+    if (!due || geoState.sending) {
+      refreshMapStatus();
+      return;
+    }
+
+    geoState.sending = true;
+    try {
+      await window.SU.api("/vendor/location", { method: "POST", body: { lat, lng } });
+      geoState.lastSentAt = Date.now();
+      geoState.lastSentPos = { lat, lng };
+      refreshMapStatus(
+        "Live location connected — customers can follow your route until pickup completes.",
+        "success"
+      );
+    } catch (error) {
+      if (error?.status === 401) {
+        window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+        return;
+      }
+      if (error?.status === 429) {
+        setMapStatus("Location updates are being sent too quickly. Retrying shortly…");
+      } else {
+        setMapStatus("Could not share your location right now. Retrying automatically…", "error");
+      }
+    } finally {
+      geoState.sending = false;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Vendor map                                                          */
+  /* ------------------------------------------------------------------ */
+
+  function initVendorMap() {
+    if (mapReady) return;
+    const mapNode = document.getElementById("map");
+    if (!mapNode || typeof L === "undefined") {
+      setMapStatus("The map library could not load. Check your connection and refresh.", "error");
+      return;
+    }
+
+    mapReady = true;
+    const start = geoState.lastPos || { lat: 28.6139, lng: 77.209 };
+    vendorMap = L.map("map", { zoomControl: true }).setView([start.lat, start.lng], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap contributors",
+    }).addTo(vendorMap);
+
+    const vendorIcon = L.icon({
+      iconUrl: window.SU.assetUrl("images/vendor-marker.svg"),
+      iconSize: [42, 42],
+      iconAnchor: [21, 42],
+      popupAnchor: [0, -40],
+    });
+
+    vendorMarker = L.marker([start.lat, start.lng], {
+      icon: vendorIcon,
+      title: "Your location",
+      zIndexOffset: 400,
+    })
+      .addTo(vendorMap)
+      .bindPopup(geoState.lastPos ? "Your live location" : "Vendor base — set when location sharing starts");
+    pickupLayer = L.layerGroup().addTo(vendorMap);
+
+    renderMapPickups();
+    refreshMapStatus();
     window.setTimeout(() => vendorMap?.invalidateSize(), 120);
   }
-}
 
-function initVendorMap() {
-  if (mapReady) return;
-  const mapNode = document.getElementById("map");
-  const statusNode = document.getElementById("mapStatus");
-
-  if (!mapNode || typeof L === "undefined") {
-    if (statusNode) {
-      statusNode.textContent = "The map library could not load. Check your connection and refresh.";
-      statusNode.dataset.state = "error";
+  function updateMapVendorMarker() {
+    if (!vendorMap || !vendorMarker || !geoState.lastPos) return;
+    const position = [geoState.lastPos.lat, geoState.lastPos.lng];
+    vendorMarker.setLatLng(position);
+    vendorMarker.setPopupContent("Your live location");
+    if (!vendorMap.getBounds().pad(-0.25).contains(position)) {
+      vendorMap.panTo(position, { animate: true });
     }
-    return;
   }
 
-  mapReady = true;
-  const base = { lat: 28.6139, lng: 77.209 };
-  vendorMap = L.map("map").setView(base, 13);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: "© OpenStreetMap contributors",
-  }).addTo(vendorMap);
-
-  const icon = L.icon({
-    iconUrl: "../../assets/images/vendor-marker.svg",
-    iconSize: [40, 40],
-    iconAnchor: [20, 40],
-    popupAnchor: [0, -38],
-  });
-
-  const marker = L.marker(base, { icon, title: "Vendor base" })
-    .addTo(vendorMap)
-    .bindPopup("Vendor base — New Delhi")
-    .openPopup();
-
-  if (statusNode) statusNode.textContent = "Showing the vendor base in New Delhi.";
-
-  if (!navigator.geolocation) return;
-
-  navigator.geolocation.watchPosition(
-    (position) => {
-      const lat = position.coords.latitude;
-      const lng = position.coords.longitude;
-      marker.setLatLng([lat, lng]);
-      vendorMap.setView([lat, lng], 14);
-      if (statusNode) {
-        statusNode.textContent = "Live vendor location connected.";
-        statusNode.dataset.state = "success";
-      }
-    },
-    () => {
-      if (statusNode) {
-        statusNode.textContent = "Location permission unavailable — showing the vendor base instead.";
-        statusNode.dataset.state = "";
-      }
-    },
-    { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
-  );
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  renderOrders();
-
-  const session = readJSON(SESSION_KEY, null);
-  const profileEmail = document.getElementById("profileEmail");
-  if (profileEmail) {
-    profileEmail.textContent = session?.email || "Guest vendor (demo)";
+  function renderMapPickups() {
+    if (!vendorMap || !pickupLayer) return;
+    pickupLayer.clearLayers();
+    const bounds = [];
+    state.activeOrders.forEach((order) => {
+      const lat = Number(order.pickupLat);
+      const lng = Number(order.pickupLng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      bounds.push([lat, lng]);
+      L.circleMarker([lat, lng], {
+        radius: 9,
+        color: "#1c1917",
+        weight: 2,
+        fillColor: "#32d96c",
+        fillOpacity: 0.9,
+      })
+        .addTo(pickupLayer)
+        .bindPopup(
+          `<strong>${window.SU.escapeHtml(order.customerName || "Pickup")}</strong><br>${window.SU.escapeHtml(
+            order.address || ""
+          )}<br>${window.SU.escapeHtml(order.pickupSlot || "")}`
+        );
+    });
+    if (bounds.length && !geoState.lastPos) {
+      const vendorBounds = L.latLngBounds(bounds).pad(0.25);
+      vendorMap.fitBounds(vendorBounds, { maxZoom: 14 });
+    }
   }
 
-  document.querySelectorAll(".nav-link").forEach((button) => {
-    button.addEventListener("click", () => showSection(button.dataset.section));
-  });
+  /* ------------------------------------------------------------------ */
+  /* Bootstrap                                                           */
+  /* ------------------------------------------------------------------ */
 
-  document.getElementById("logoutBtn")?.addEventListener("click", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
+    const newGrid = document.getElementById("newOrdersGrid");
+    if (newGrid) newGrid.innerHTML = window.SU.skeletonCards(2, "Loading incoming pickups…");
+
+    let user;
     try {
-      localStorage.removeItem(SESSION_KEY);
+      user = await window.SU.requireAuth("vendor");
     } catch (error) {
-      /* Ignore storage failures on logout. */
+      if (error?.status === 0) {
+        window.SU.toast(error.message, "error");
+      }
+      return;
     }
-    window.location.href = "auth.html";
-  });
+    state.user = user;
+    renderProfile();
+    setupProfileForm();
 
-  document.addEventListener("click", (event) => {
-    const action = event.target.closest("[data-action]");
-    if (!action) return;
-    const card = action.closest("[data-order-id]");
-    if (!card) return;
-    decideOrder(card.dataset.orderId, action.dataset.action);
+    document.querySelectorAll(".nav-link").forEach((button) => {
+      button.addEventListener("click", () => showSection(button.dataset.section));
+    });
+
+    document.addEventListener("click", (event) => {
+      const actionButton = event.target.closest("[data-action]");
+      if (!actionButton) return;
+      const card = actionButton.closest("[data-order-id]");
+      if (!card) return;
+      runAction(card.dataset.orderId, actionButton.dataset.action, actionButton);
+    });
+
+    const loaded = await loadOrders();
+    if (!loaded) return;
+    applyDeepLink();
+
+    window.SU.onEvent((event) => {
+      if (["order:new", "order:removed", "order:update"].includes(event.type)) {
+        scheduleReload();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") scheduleReload();
+    });
   });
-});
+})();
