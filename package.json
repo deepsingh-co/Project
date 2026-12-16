@@ -1,0 +1,15 @@
+{
+  "name": "scrap-uncle",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Scrap Uncle — doorstep scrap pickup platform with a zero-dependency Node backend, secure sessions, live order tracking and Razorpay checkout.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/"
+  }
+}
