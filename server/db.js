@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { config, DEMO_ACCOUNTS } from "./config.js";
@@ -25,6 +26,8 @@ db.exec(`
     service_area TEXT NOT NULL DEFAULT '',
     availability TEXT NOT NULL DEFAULT '',
     address TEXT NOT NULL DEFAULT '',
+    rating_avg REAL NOT NULL DEFAULT 0,
+    rating_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
@@ -61,6 +64,11 @@ db.exec(`
     vendor_lat REAL,
     vendor_lng REAL,
     location_updated_at TEXT,
+    handover_otp TEXT NOT NULL DEFAULT '',
+    handover_otp_created_at TEXT,
+    handover_otp_verified_at TEXT,
+    handover_otp_attempts INTEGER NOT NULL DEFAULT 0,
+    handover_otp_locked_until TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     accepted_at TEXT,
@@ -107,18 +115,65 @@ db.exec(`
     message TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS vendor_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id TEXT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    vendor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    customer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_reviews_vendor ON vendor_reviews(vendor_id);
 `);
 
+/* Additive migrations for databases created before OTP handover and reviews. */
+function ensureColumn(table, column, definition) {
+  const columns = db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()
+    .map((entry) => entry.name);
+  if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+ensureColumn("users", "rating_avg", "REAL NOT NULL DEFAULT 0");
+ensureColumn("users", "rating_count", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("orders", "handover_otp", "TEXT NOT NULL DEFAULT ''");
+ensureColumn("orders", "handover_otp_created_at", "TEXT");
+ensureColumn("orders", "handover_otp_verified_at", "TEXT");
+ensureColumn("orders", "handover_otp_attempts", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("orders", "handover_otp_locked_until", "TEXT");
+
+/* Give any already-accepted orders (created before OTP handover existed) a code. */
+{
+  const legacyActive = db
+    .prepare("SELECT id, accepted_at FROM orders WHERE vendor_id IS NOT NULL AND handover_otp = '' AND status IN ('accepted', 'en_route', 'arrived')")
+    .all();
+  const stampOtp = db.prepare("UPDATE orders SET handover_otp = ?, handover_otp_created_at = ? WHERE id = ?");
+  for (const order of legacyActive) {
+    stampOtp.run(String(crypto.randomInt(100000, 1000000)), order.accepted_at || new Date().toISOString(), order.id);
+  }
+}
+
 export const nowIso = () => new Date().toISOString();
+
+export const DEMO_VENDOR_RATING = { average: 4.8, count: 42 };
 
 export function seedDemoAccounts() {
   if (!config.seedDemo) return;
   const count = db.prepare("SELECT COUNT(*) AS total FROM users").get().total;
-  if (count > 0) return;
+  if (count > 0) {
+    /* Backfill the baseline rating for the seeded demo vendor on older databases. */
+    db.prepare(
+      "UPDATE users SET rating_avg = ?, rating_count = ? WHERE role = 'vendor' AND email = ? AND rating_count = 0 AND rating_avg = 0"
+    ).run(DEMO_VENDOR_RATING.average, DEMO_VENDOR_RATING.count, DEMO_ACCOUNTS.vendor.email);
+    return;
+  }
 
   const now = nowIso();
   const insert = db.prepare(
-    "INSERT INTO users (role, email, password_hash, name, business_name, service_area, availability, phone, address, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO users (role, email, password_hash, name, business_name, service_area, availability, phone, address, rating_avg, rating_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   );
 
   insert.run(
@@ -131,6 +186,8 @@ export function seedDemoAccounts() {
     "",
     "+91 98765 43210",
     "221B Baker Street, Connaught Place, New Delhi 110001",
+    0,
+    0,
     now,
     now
   );
@@ -145,6 +202,8 @@ export function seedDemoAccounts() {
     "9 AM – 7 PM, Mon–Sat",
     "+91 98765 43210",
     "Connaught Place, New Delhi",
+    DEMO_VENDOR_RATING.average,
+    DEMO_VENDOR_RATING.count,
     now,
     now
   );

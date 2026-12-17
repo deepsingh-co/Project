@@ -1,4 +1,5 @@
 import http from "node:http";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,9 +75,25 @@ const limiters = {
   orderAction: new RateLimiter({ windowMs: 60_000, max: 60, name: "order-action" }),
   location: new RateLimiter({ windowMs: 60_000, max: 120, name: "location" }),
   payment: new RateLimiter({ windowMs: 60_000, max: 20, name: "payment" }),
+  otp: new RateLimiter({ windowMs: 60_000, max: 15, name: "otp" }),
+  review: new RateLimiter({ windowMs: 60_000, max: 10, name: "review" }),
   contact: new RateLimiter({ windowMs: 10 * 60_000, max: 5, name: "contact" }),
   chat: new RateLimiter({ windowMs: 60_000, max: 30, name: "chat" }),
 };
+
+const HANDOVER_OTP_MAX_ATTEMPTS = 5;
+const HANDOVER_OTP_LOCK_MS = 5 * 60 * 1000;
+
+function generateHandoverOtp() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function otpMatches(expected, provided) {
+  const a = Buffer.from(String(expected || ""), "utf8");
+  const b = Buffer.from(String(provided || ""), "utf8");
+  if (!a.length || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 function hitLimiter(limiter, key, message) {
   const state = limiter.hit(key);
@@ -131,10 +148,13 @@ if (typeof heartbeat.unref === "function") heartbeat.unref();
 const ORDER_SELECT = `
   SELECT o.*,
          c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
-         v.name AS vendor_name, v.business_name AS vendor_business_name, v.phone AS vendor_phone
+         v.name AS vendor_name, v.business_name AS vendor_business_name, v.phone AS vendor_phone,
+         v.rating_avg AS vendor_rating_avg, v.rating_count AS vendor_rating_count,
+         rv.rating AS review_rating, rv.comment AS review_comment, rv.created_at AS review_created_at
   FROM orders o
   JOIN users c ON c.id = o.customer_id
   LEFT JOIN users v ON v.id = o.vendor_id
+  LEFT JOIN vendor_reviews rv ON rv.order_id = o.id
 `;
 
 function parseItems(raw) {
@@ -160,11 +180,21 @@ function serialiseOrder(row, viewer) {
   const role = viewer?.role || "";
   const isOwner = role === "customer" && viewerId === Number(row.customer_id);
   const isAssigned = role === "vendor" && viewerId === Number(row.vendor_id);
-  const canSeePickup = isOwner || isAssigned;
   const canSeeVendor =
     isAssigned || (isOwner && Boolean(row.vendor_id) && ["accepted", "en_route", "arrived", "completed"].includes(row.status));
 
   const locationVisible = ["accepted", "en_route", "arrived"].includes(row.status);
+  const handoverVerified = Boolean(row.handover_otp_verified_at);
+  const canSeeOtp =
+    isOwner &&
+    Boolean(row.vendor_id) &&
+    Boolean(row.handover_otp) &&
+    !handoverVerified &&
+    ["accepted", "en_route", "arrived"].includes(row.status);
+  const review =
+    (isOwner || isAssigned) && row.review_rating
+      ? { rating: Number(row.review_rating), comment: row.review_comment || "", createdAt: row.review_created_at }
+      : null;
 
   const base = {
     id: row.id,
@@ -186,6 +216,9 @@ function serialiseOrder(row, viewer) {
     paymentId: row.payment_id || "",
     vendorId: row.vendor_id || null,
     customerId: row.customer_id,
+    handoverVerified,
+    handoverVerifiedAt: row.handover_otp_verified_at || null,
+    review,
   };
 
   if (isOwner) {
@@ -200,6 +233,9 @@ function serialiseOrder(row, viewer) {
       vendorName: canSeeVendor ? row.vendor_name : null,
       vendorBusinessName: canSeeVendor ? row.vendor_business_name || "" : null,
       vendorPhone: canSeeVendor ? row.vendor_phone || "" : null,
+      vendorRating: canSeeVendor ? Number(row.vendor_rating_avg || 0) : null,
+      vendorRatingCount: canSeeVendor ? Number(row.vendor_rating_count || 0) : null,
+      handoverOtp: canSeeOtp ? row.handover_otp : null,
       vendorLat: canSeeVendor && locationVisible ? row.vendor_lat : null,
       vendorLng: canSeeVendor && locationVisible ? row.vendor_lng : null,
       locationUpdatedAt: canSeeVendor && locationVisible ? row.location_updated_at : null,
@@ -248,6 +284,8 @@ function serialiseUser(row) {
     serviceArea: row.service_area || "",
     availability: row.availability || "",
     address: row.address || "",
+    rating: Number(row.rating_avg || 0),
+    ratingCount: Number(row.rating_count || 0),
     createdAt: row.created_at,
   };
 }
@@ -672,16 +710,22 @@ function handleAcceptOrder(req, res, orderId) {
   const declined = db.prepare("SELECT 1 FROM order_rejections WHERE order_id = ? AND vendor_id = ?").get(orderId, user.id);
   if (declined) throw new HttpError(409, "You declined this request earlier, so it can no longer be accepted from this account.");
   const now = nowIso();
+  const handoverOtp = generateHandoverOtp();
   const result = db
-    .prepare("UPDATE orders SET vendor_id = ?, status = 'accepted', accepted_at = ?, updated_at = ? WHERE id = ? AND status = 'new'")
-    .run(user.id, now, now, orderId);
+    .prepare(
+      `UPDATE orders
+       SET vendor_id = ?, status = 'accepted', accepted_at = ?, handover_otp = ?, handover_otp_created_at = ?,
+           handover_otp_verified_at = NULL, handover_otp_attempts = 0, handover_otp_locked_until = NULL, updated_at = ?
+       WHERE id = ? AND status = 'new'`
+    )
+    .run(user.id, now, handoverOtp, now, now, orderId);
   if (!result.changes) throw new HttpError(409, "This pickup has already been accepted or cancelled.");
 
   const updated = getOrderRow(orderId);
   addNotification(row.customer_id, {
     type: "order_accepted",
     title: "Vendor accepted your pickup",
-    body: `${user.name || "Your vendor"} accepted pickup ${orderId}${user.business_name ? ` from ${user.business_name}` : ""}. Open tracking to follow their live location.`,
+    body: `${user.name || "Your vendor"} accepted pickup ${orderId}${user.business_name ? ` from ${user.business_name}` : ""}. Open tracking for their contact details, rating and your handover OTP.`,
     orderId,
   });
   sendEventToVendors({ type: "order:removed", orderId }, user.id);
@@ -739,12 +783,131 @@ async function handleOrderStatus(req, res, orderId) {
     addNotification(row.customer_id, {
       type: "order_arrived",
       title: "Vendor has arrived",
-      body: `${vendorName} is at your pickup address for order ${orderId}. Keep your scrap ready — payment is settled at the door.`,
+      body: `${vendorName} is at your pickup address for order ${orderId}. Keep your scrap ready — share your handover OTP when you're set, and payment is settled at the door.`,
       orderId,
     });
   }
   pushOrderUpdate(orderId);
   sendJson(res, 200, { order: serialiseOrder(getOrderRow(orderId), user) });
+}
+
+async function handleVerifyHandoverOtp(req, res, orderId) {
+  const user = requireRole(req, "vendor");
+  hitLimiter(limiters.otp, `user:${user.id}`, "Too many OTP attempts. Please wait a moment and try again.");
+  const row = getOrderRow(orderId);
+  if (!row || row.vendor_id !== user.id) throw new HttpError(404, "Order not found.");
+  if (row.handover_otp_verified_at) {
+    sendJson(res, 200, { order: serialiseOrder(row, user) });
+    return;
+  }
+  if (row.status !== "arrived") throw new HttpError(409, "Mark the pickup as arrived before verifying the handover OTP.");
+  if (!row.handover_otp) throw new HttpError(409, "This pickup has no handover OTP. Please contact support.");
+
+  const nowMs = Date.now();
+  const lockedUntilMs = row.handover_otp_locked_until ? new Date(row.handover_otp_locked_until).getTime() : 0;
+  if (lockedUntilMs > nowMs) {
+    const retryAfter = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 1000));
+    throw new HttpError(429, "Too many incorrect OTP attempts. Please try again in a few minutes.", { retryAfter });
+  }
+
+  const body = await readJson(req);
+  const otp = String(body.otp ?? "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(otp)) throw new HttpError(400, "Enter the 6-digit handover OTP shown in the customer's app.");
+
+  if (!otpMatches(row.handover_otp, otp)) {
+    const attempts = Number(row.handover_otp_attempts || 0) + 1;
+    if (attempts >= HANDOVER_OTP_MAX_ATTEMPTS) {
+      const lockedUntil = new Date(nowMs + HANDOVER_OTP_LOCK_MS).toISOString();
+      db.prepare("UPDATE orders SET handover_otp_attempts = 0, handover_otp_locked_until = ? WHERE id = ?").run(lockedUntil, orderId);
+      throw new HttpError(429, "Too many incorrect OTP attempts. Please try again in 5 minutes.", {
+        retryAfter: Math.ceil(HANDOVER_OTP_LOCK_MS / 1000),
+      });
+    }
+    db.prepare("UPDATE orders SET handover_otp_attempts = ? WHERE id = ?").run(attempts, orderId);
+    const remaining = HANDOVER_OTP_MAX_ATTEMPTS - attempts;
+    throw new HttpError(400, `Incorrect OTP. ${remaining} attempt${remaining === 1 ? "" : "s"} left before a temporary lock.`, {
+      attemptsRemaining: remaining,
+    });
+  }
+
+  const verifiedAt = nowIso();
+  const result = db
+    .prepare(
+      `UPDATE orders
+       SET handover_otp_verified_at = ?, handover_otp_attempts = 0, handover_otp_locked_until = NULL, updated_at = ?
+       WHERE id = ? AND vendor_id = ? AND status = 'arrived' AND handover_otp_verified_at IS NULL`
+    )
+    .run(verifiedAt, verifiedAt, orderId, user.id);
+  if (!result.changes) {
+    const latest = getOrderRow(orderId);
+    if (latest?.handover_otp_verified_at) {
+      sendJson(res, 200, { order: serialiseOrder(latest, user) });
+      return;
+    }
+    throw new HttpError(409, "The order changed in the meantime. Refresh and try again.");
+  }
+
+  const vendorName = user.business_name || user.name || "Your vendor";
+  addNotification(row.customer_id, {
+    type: "order_otp_verified",
+    title: "Handover OTP verified",
+    body: `${vendorName} verified the handover OTP for order ${orderId}. The payment desk is unlocked so they can settle your payout.`,
+    orderId,
+  });
+  pushOrderUpdate(orderId);
+  sendJson(res, 200, { order: serialiseOrder(getOrderRow(orderId), user) });
+}
+
+async function handleReviewOrder(req, res, orderId) {
+  const user = requireRole(req, "customer");
+  hitLimiter(limiters.review, `user:${user.id}`, "Too many review attempts. Please wait a moment and try again.");
+  const row = getOrderRow(orderId);
+  if (!row || row.customer_id !== user.id) throw new HttpError(404, "Order not found.");
+  if (row.status !== "completed") throw new HttpError(409, "You can review a vendor once the pickup is complete.");
+  if (!row.vendor_id) throw new HttpError(409, "This pickup had no assigned vendor to review.");
+  if (row.review_rating) throw new HttpError(409, "You've already reviewed this pickup.");
+
+  const body = await readJson(req);
+  const rating = Number(body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400, "Choose a star rating from 1 to 5.");
+  let comment = "";
+  if (body.comment !== undefined && body.comment !== null && String(body.comment).trim() !== "") {
+    const commentResult = cleanText(body.comment, LIMITS.reviewComment, { label: "Review comment" });
+    if (commentResult.error) throw new HttpError(400, commentResult.error);
+    comment = commentResult.value;
+  }
+
+  const now = nowIso();
+  try {
+    db.prepare("INSERT INTO vendor_reviews (order_id, vendor_id, customer_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(
+      orderId,
+      row.vendor_id,
+      user.id,
+      rating,
+      comment,
+      now
+    );
+  } catch (error) {
+    if (String(error.message).includes("UNIQUE")) throw new HttpError(409, "You've already reviewed this pickup.");
+    throw error;
+  }
+
+  const vendor = getUserById(row.vendor_id);
+  if (vendor) {
+    const prevCount = Number(vendor.rating_count) || 0;
+    const prevAvg = Number(vendor.rating_avg) || 0;
+    const nextCount = prevCount + 1;
+    const nextAvg = round2((prevAvg * prevCount + rating) / nextCount);
+    db.prepare("UPDATE users SET rating_avg = ?, rating_count = ?, updated_at = ? WHERE id = ?").run(nextAvg, nextCount, now, vendor.id);
+    addNotification(vendor.id, {
+      type: "review_received",
+      title: "New customer review",
+      body: `${row.customer_name} rated your pickup ${rating}★${comment ? ` — "${comment.slice(0, 120)}"` : ""}.`,
+      orderId,
+    });
+  }
+  pushOrderUpdate(orderId);
+  sendJson(res, 201, { order: serialiseOrder(getOrderRow(orderId), user) });
 }
 
 async function handleVendorLocation(req, res) {
@@ -779,6 +942,7 @@ async function handleCreatePaymentOrder(req, res, orderId) {
   if (!row || row.vendor_id !== user.id) throw new HttpError(404, "Order not found.");
   if (["paid", "paid-demo", "paid-cash"].includes(row.payment_status)) throw new HttpError(409, "This pickup has already been paid.");
   if (row.status !== "arrived") throw new HttpError(409, "Mark the pickup as arrived before collecting payment.");
+  if (!row.handover_otp_verified_at) throw new HttpError(409, "Verify the customer's handover OTP before collecting payment.");
 
   const amount = round2(row.final_amount ?? row.amount);
   if (!razorpayEnabled) {
@@ -813,6 +977,8 @@ function completeOrderPayment({ orderId, paymentStatus, paymentMethod, paymentId
   const row = getOrderRow(orderId);
   if (!row) return null;
   if (["paid", "paid-demo", "paid-cash"].includes(row.payment_status)) return row;
+  /* Handover must be verified and the vendor must be on site before an order can close. */
+  if (!row.handover_otp_verified_at || row.status !== "arrived") return row;
   const now = nowIso();
   const amount = round2(row.final_amount ?? row.amount);
   db.prepare(
@@ -856,6 +1022,7 @@ async function handleVerifyPayment(req, res, orderId) {
   if (!razorpayOrderId || !razorpayPaymentId || !signature) throw new HttpError(400, "Incomplete payment confirmation.");
   const row = getOrderRow(orderId);
   if (!row || row.vendor_id !== user.id) throw new HttpError(404, "Order not found.");
+  if (!row.handover_otp_verified_at) throw new HttpError(409, "Verify the customer's handover OTP before collecting payment.");
   if (!row.razorpay_order_id || row.razorpay_order_id !== razorpayOrderId) {
     throw new HttpError(400, "This payment does not belong to this order.");
   }
@@ -896,6 +1063,7 @@ async function handleDemoPayment(req, res, orderId) {
   const row = getOrderRow(orderId);
   if (!row || row.vendor_id !== user.id) throw new HttpError(404, "Order not found.");
   if (row.status !== "arrived") throw new HttpError(409, "Mark the pickup as arrived before collecting payment.");
+  if (!row.handover_otp_verified_at) throw new HttpError(409, "Verify the customer's handover OTP before collecting payment.");
   if (["paid", "paid-demo", "paid-cash"].includes(row.payment_status)) throw new HttpError(409, "This pickup has already been paid.");
   const body = await readJson(req).catch(() => ({}));
   const requested = String(body.method || "UPI").slice(0, 24).replace(/[^A-Za-z0-9 ()-]/g, "");
@@ -915,6 +1083,7 @@ async function handleCashPayment(req, res, orderId) {
   const row = getOrderRow(orderId);
   if (!row || row.vendor_id !== user.id) throw new HttpError(404, "Order not found.");
   if (row.status !== "arrived") throw new HttpError(409, "Mark the pickup as arrived before recording payment.");
+  if (!row.handover_otp_verified_at) throw new HttpError(409, "Verify the customer's handover OTP before collecting payment.");
   if (["paid", "paid-demo", "paid-cash"].includes(row.payment_status)) throw new HttpError(409, "This pickup has already been paid.");
   completeOrderPayment({
     orderId,
@@ -1154,6 +1323,12 @@ async function handleApi(req, res, url, ip) {
   }
   if ((match = pathname.match(/^\/api\/orders\/([A-Za-z0-9-]{4,40})\/status$/)) && method === "POST") {
     return handleOrderStatus(req, res, match[1]);
+  }
+  if ((match = pathname.match(/^\/api\/orders\/([A-Za-z0-9-]{4,40})\/verify-otp$/)) && method === "POST") {
+    return handleVerifyHandoverOtp(req, res, match[1]);
+  }
+  if ((match = pathname.match(/^\/api\/orders\/([A-Za-z0-9-]{4,40})\/review$/)) && method === "POST") {
+    return handleReviewOrder(req, res, match[1]);
   }
   if ((match = pathname.match(/^\/api\/orders\/([A-Za-z0-9-]{4,40})\/payment\/order$/)) && method === "POST") {
     return handleCreatePaymentOrder(req, res, match[1]);

@@ -180,6 +180,7 @@ export const LIMITS = {
   note: 300,
   itemName: 70,
   message: 2000,
+  reviewComment: 400,
 };
 
 export function normalizeEmail(value) {

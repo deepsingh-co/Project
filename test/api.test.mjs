@@ -510,13 +510,33 @@ test("full order lifecycle: vendor visibility, live location, payment and histor
   const customerView = await client.call("GET", `/api/orders/${order.id}`, { cookie: customer.cookie });
   assert.equal(customerView.data.order.status, "accepted");
   assert.equal(customerView.data.order.vendorBusinessName, "Neha Eco Scrap");
+  assert.equal(customerView.data.order.vendorName, "Neha Verma");
   assert.equal(customerView.data.order.vendorPhone, "+91 98111 22222");
-  assert.equal(customerView.data.order.vendorLat, null);
+  assert.equal(customerView.data.order.vendorRating, 0);
+  assert.equal(customerView.data.order.vendorRatingCount, 0);
+  assert.match(customerView.data.order.handoverOtp, /^\d{6}$/, "customer should receive a 6-digit handover OTP after acceptance");
+  assert.equal(customerView.data.order.handoverVerified, false);
+  const handoverOtp = customerView.data.order.handoverOtp;
+  assert.equal(accept.data.order.handoverOtp, undefined, "the accepting vendor response must not echo the OTP");
+  assert.ok(!accept.text.includes(handoverOtp));
+
+  const previewAfterAccept = await client.call("GET", `/api/vendor/orders`, { cookie: vendor1.cookie });
+  assert.ok(
+    !previewAfterAccept.data.newOrders.some((item) => item.id === order.id),
+    "assigned orders disappear from other vendors' open boards"
+  );
+  const rejectedHistory = previewAfterAccept.data.historyOrders.find((item) => item.id === order.id);
+  assert.ok(rejectedHistory, "the earlier rejection stays in this vendor's own history");
+  assert.equal(rejectedHistory.status, "rejected");
+  assert.ok(!previewAfterAccept.text.includes(handoverOtp), "board payloads never carry the handover OTP");
 
   const vendorView = await client.call("GET", `/api/orders/${order.id}`, { cookie: vendor2.cookie });
   assert.equal(vendorView.data.order.address, SAMPLE_ADDRESS);
   assert.equal(vendorView.data.order.note, "Ring the bell twice");
   assert.equal(vendorView.data.order.customerName, "Meera Sharma");
+  assert.equal(vendorView.data.order.handoverOtp, undefined, "OTP must never be returned to the vendor");
+  assert.ok(!vendorView.text.includes(handoverOtp));
+  assert.equal(vendorView.data.order.handoverVerified, false);
 
   /* --- Live location --- */
   const badLocation = await client.call("POST", "/api/vendor/location", { cookie: vendor2.cookie, body: { lat: 999, lng: 77 } });
@@ -572,6 +592,55 @@ test("full order lifecycle: vendor visibility, live location, payment and histor
     5000,
     "arrived notification"
   );
+
+  /* --- Handover OTP: payment is locked until the vendor verifies it --- */
+  const payBeforeOtp = await client.call("POST", `/api/orders/${order.id}/payment/order`, { cookie: vendor2.cookie });
+  assert.equal(payBeforeOtp.status, 409);
+  assert.match(payBeforeOtp.data.error, /handover OTP/i);
+  const cashBeforeOtp = await client.call("POST", `/api/orders/${order.id}/payment/cash`, { cookie: vendor2.cookie });
+  assert.equal(cashBeforeOtp.status, 409);
+  const demoBeforeOtp = await client.call("POST", `/api/orders/${order.id}/payment/demo`, {
+    cookie: vendor2.cookie,
+    body: { method: "UPI" },
+  });
+  assert.equal(demoBeforeOtp.status, 409);
+
+  const wrongOtp = await client.call("POST", `/api/orders/${order.id}/verify-otp`, {
+    cookie: vendor2.cookie,
+    body: { otp: "000000" === handoverOtp ? "111111" : "000000" },
+  });
+  assert.equal(wrongOtp.status, 400);
+  assert.equal(wrongOtp.data.attemptsRemaining, 4);
+
+  const verifyOtp = await client.call("POST", `/api/orders/${order.id}/verify-otp`, {
+    cookie: vendor2.cookie,
+    body: { otp: handoverOtp },
+  });
+  assert.equal(verifyOtp.status, 200, verifyOtp.text);
+  assert.equal(verifyOtp.data.order.handoverVerified, true);
+  assert.ok(verifyOtp.data.order.handoverVerifiedAt);
+  assert.equal(verifyOtp.data.order.handoverOtp, undefined);
+
+  const verifyEvent = await customerSse.waitFor(
+    (event) => event.type === "order:update" && event.order?.id === order.id && event.order.handoverVerified === true,
+    5000,
+    "handover verification update"
+  );
+  assert.equal(verifyEvent.order.handoverOtp, null, "OTP should disappear from the customer view once verified");
+  await customerSse.waitFor(
+    (event) => event.type === "notification" && event.notification?.type === "order_otp_verified",
+    5000,
+    "handover verified notification"
+  );
+  const customerAfterOtp = await client.call("GET", `/api/orders/${order.id}`, { cookie: customer.cookie });
+  assert.equal(customerAfterOtp.data.order.handoverOtp, null);
+  assert.equal(customerAfterOtp.data.order.handoverVerified, true);
+
+  const verifyAgain = await client.call("POST", `/api/orders/${order.id}/verify-otp`, {
+    cookie: vendor2.cookie,
+    body: { otp: handoverOtp },
+  });
+  assert.equal(verifyAgain.status, 200, "re-verifying is idempotent");
 
   /* --- Payment (demo mode) --- */
   const demoMode = await client.call("POST", `/api/orders/${order.id}/payment/order`, { cookie: vendor2.cookie });
@@ -711,6 +780,15 @@ test("cash payment, nav flow, acceptance guards and cancellation history", async
   const arrived = await client.call("POST", `/api/orders/${orderId}/status`, { cookie: vendor.cookie, body: { status: "arrived" } });
   assert.equal(arrived.status, 200);
 
+  const customerHandover = await client.call("GET", `/api/orders/${orderId}`, { cookie: customer.cookie });
+  const cashHandoverOtp = customerHandover.data.order.handoverOtp;
+  assert.match(cashHandoverOtp, /^\d{6}$/);
+  const verifyCashOtp = await client.call("POST", `/api/orders/${orderId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: cashHandoverOtp },
+  });
+  assert.equal(verifyCashOtp.status, 200, verifyCashOtp.text);
+
   const cash = await client.call("POST", `/api/orders/${orderId}/payment/cash`, { cookie: vendor.cookie });
   assert.equal(cash.status, 200);
   assert.equal(cash.data.order.status, "completed");
@@ -731,6 +809,259 @@ test("cash payment, nav flow, acceptance guards and cancellation history", async
   assert.equal(cancelled.status, 200);
   const afterCancel = await client.call("GET", "/api/orders", { cookie: customer.cookie });
   assert.equal(afterCancel.data.orders.find((item) => item.id === secondId).status, "cancelled");
+});
+
+test("handover OTP lockout, payment gating and vendor reviews", async () => {
+  const customer = await client.signup("customer", "otp.customer@example.com", "Otp Customer");
+  const vendor = await client.signup("vendor", "otp.vendor@example.com", "Otp Vendor");
+  const otherVendor = await client.signup("vendor", "otp.other@example.com", "Other Vendor");
+  const stranger = await client.signup("customer", "otp.stranger@example.com", "Stranger Customer");
+
+  const profile = await client.call("PATCH", "/api/me", {
+    cookie: vendor.cookie,
+    body: { businessName: "OTP Recyclers", phone: "+91 90000 55555" },
+  });
+  assert.equal(profile.status, 200);
+  assert.equal(profile.data.user.rating, 0);
+  assert.equal(profile.data.user.ratingCount, 0);
+
+  /* --- Lockout order --- */
+  const first = await client.call("POST", "/api/orders", { cookie: customer.cookie, body: orderPayload() });
+  assert.equal(first.status, 201);
+  const firstId = first.data.order.id;
+  assert.equal(first.data.order.handoverOtp, null, "no OTP before a vendor accepts");
+  assert.equal(first.data.order.vendorRating, null);
+
+  const wrongActor = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: otherVendor.cookie,
+    body: { otp: "123456" },
+  });
+  assert.equal(wrongActor.status, 404);
+  const customerVerify = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: customer.cookie,
+    body: { otp: "123456" },
+  });
+  assert.equal(customerVerify.status, 403);
+
+  assert.equal((await client.call("POST", `/api/orders/${firstId}/accept`, { cookie: vendor.cookie })).status, 200);
+  const acceptedView = await client.call("GET", `/api/orders/${firstId}`, { cookie: customer.cookie });
+  assert.match(acceptedView.data.order.handoverOtp, /^\d{6}$/);
+  assert.equal(acceptedView.data.order.vendorName, "Otp Vendor");
+  assert.equal(acceptedView.data.order.vendorBusinessName, "OTP Recyclers");
+  assert.equal(acceptedView.data.order.vendorPhone, "+91 90000 55555");
+  assert.equal(acceptedView.data.order.vendorRating, 0);
+  assert.equal(acceptedView.data.order.vendorRatingCount, 0);
+  const firstOtp = acceptedView.data.order.handoverOtp;
+
+  const vendorDetail = await client.call("GET", `/api/orders/${firstId}`, { cookie: vendor.cookie });
+  assert.ok(!("handoverOtp" in vendorDetail.data.order));
+  assert.ok(!vendorDetail.text.includes(firstOtp));
+  const strangerDetail = await client.call("GET", `/api/orders/${firstId}`, { cookie: stranger.cookie });
+  assert.equal(strangerDetail.status, 404);
+  const otherVendorDetail = await client.call("GET", `/api/orders/${firstId}`, { cookie: otherVendor.cookie });
+  assert.equal(otherVendorDetail.status, 404);
+
+  const verifyTooEarly = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: firstOtp },
+  });
+  assert.equal(verifyTooEarly.status, 409);
+  assert.match(verifyTooEarly.data.error, /arrived/i);
+
+  assert.equal(
+    (await client.call("POST", `/api/orders/${firstId}/status`, { cookie: vendor.cookie, body: { status: "arrived" } })).status,
+    200
+  );
+
+  const malformed = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: "12ab" },
+  });
+  assert.equal(malformed.status, 400);
+  const wrongValue = firstOtp === "000000" ? "111111" : "000000";
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const wrong = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+      cookie: vendor.cookie,
+      body: { otp: wrongValue },
+    });
+    assert.equal(wrong.status, 400, `wrong attempt ${attempt}`);
+    assert.equal(wrong.data.attemptsRemaining, 5 - attempt);
+  }
+  const lockout = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: wrongValue },
+  });
+  assert.equal(lockout.status, 429);
+  assert.ok(lockout.data.retryAfter > 0);
+  assert.ok(lockout.headers.get("retry-after"));
+  const correctWhileLocked = await client.call("POST", `/api/orders/${firstId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: firstOtp },
+  });
+  assert.equal(correctWhileLocked.status, 429, "lockout blocks even the correct OTP");
+  const lockedCash = await client.call("POST", `/api/orders/${firstId}/payment/cash`, { cookie: vendor.cookie });
+  assert.equal(lockedCash.status, 409);
+
+  /* --- Success + review order --- */
+  const second = await client.call("POST", "/api/orders", { cookie: customer.cookie, body: orderPayload() });
+  const secondId = second.data.order.id;
+  assert.equal((await client.call("POST", `/api/orders/${secondId}/accept`, { cookie: vendor.cookie })).status, 200);
+  assert.equal(
+    (await client.call("POST", `/api/orders/${secondId}/status`, { cookie: vendor.cookie, body: { status: "arrived" } })).status,
+    200
+  );
+  const secondView = await client.call("GET", `/api/orders/${secondId}`, { cookie: customer.cookie });
+  const secondOtp = secondView.data.order.handoverOtp;
+  const secondSse = await openSse(main.base, customer.cookie);
+  await secondSse.waitFor((event) => event.type === "connected", 4000, "connected event");
+
+  const secondWrong = await client.call("POST", `/api/orders/${secondId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: wrongValue },
+  });
+  assert.equal(secondWrong.status, 400);
+  assert.equal(secondWrong.data.attemptsRemaining, 4);
+  const secondVerify = await client.call("POST", `/api/orders/${secondId}/verify-otp`, {
+    cookie: vendor.cookie,
+    body: { otp: secondOtp },
+  });
+  assert.equal(secondVerify.status, 200, secondVerify.text);
+  assert.equal(secondVerify.data.order.handoverVerified, true);
+  await secondSse.waitFor(
+    (event) => event.type === "order:update" && event.order?.id === secondId && event.order.handoverVerified,
+    5000,
+    "handover update"
+  );
+  await secondSse.waitFor(
+    (event) =>
+      event.type === "notification" && event.notification?.type === "order_otp_verified" && event.notification.orderId === secondId,
+    5000,
+    "otp notification"
+  );
+  secondSse.close();
+
+  const pay = await client.call("POST", `/api/orders/${secondId}/payment/demo`, {
+    cookie: vendor.cookie,
+    body: { method: "UPI" },
+  });
+  assert.equal(pay.status, 200, pay.text);
+  assert.equal(pay.data.order.status, "completed");
+
+  /* --- Reviews --- */
+  const reviewBeforeComplete = await client.call("POST", `/api/orders/${firstId}/review`, {
+    cookie: customer.cookie,
+    body: { rating: 5 },
+  });
+  assert.equal(reviewBeforeComplete.status, 409);
+
+  const strangerReview = await client.call("POST", `/api/orders/${secondId}/review`, {
+    cookie: stranger.cookie,
+    body: { rating: 5 },
+  });
+  assert.equal(strangerReview.status, 404);
+  const vendorReview = await client.call("POST", `/api/orders/${secondId}/review`, {
+    cookie: vendor.cookie,
+    body: { rating: 5 },
+  });
+  assert.equal(vendorReview.status, 403);
+  for (const rating of [0, 6, 3.5, null, "five"]) {
+    const badRating = await client.call("POST", `/api/orders/${secondId}/review`, {
+      cookie: customer.cookie,
+      body: { rating },
+    });
+    assert.equal(badRating.status, 400, `rating ${rating} should be rejected`);
+  }
+  const longComment = await client.call("POST", `/api/orders/${secondId}/review`, {
+    cookie: customer.cookie,
+    body: { rating: 5, comment: "x".repeat(401) },
+  });
+  assert.equal(longComment.status, 400);
+
+  const review = await client.call("POST", `/api/orders/${secondId}/review`, {
+    cookie: customer.cookie,
+    body: { rating: 5, comment: "  Punctual and paid fairly.  " },
+  });
+  assert.equal(review.status, 201, review.text);
+  assert.equal(review.data.order.review.rating, 5);
+  assert.equal(review.data.order.review.comment, "Punctual and paid fairly.");
+  const duplicateReview = await client.call("POST", `/api/orders/${secondId}/review`, {
+    cookie: customer.cookie,
+    body: { rating: 4 },
+  });
+  assert.equal(duplicateReview.status, 409);
+
+  const vendorMe = await client.call("GET", "/api/auth/me", { cookie: vendor.cookie });
+  assert.equal(vendorMe.data.user.rating, 5);
+  assert.equal(vendorMe.data.user.ratingCount, 1);
+  const vendorNotes = await client.call("GET", "/api/notifications", { cookie: vendor.cookie });
+  assert.ok(vendorNotes.data.notifications.some((item) => item.type === "review_received" && item.orderId === secondId));
+  const vendorOrderAfterReview = await client.call("GET", `/api/orders/${secondId}`, { cookie: vendor.cookie });
+  assert.equal(vendorOrderAfterReview.data.order.review.rating, 5);
+
+  /* Second completed pickup with a 4-star review averages to 4.5. */
+  const third = await client.call("POST", "/api/orders", { cookie: customer.cookie, body: orderPayload() });
+  const thirdId = third.data.order.id;
+  assert.equal((await client.call("POST", `/api/orders/${thirdId}/accept`, { cookie: vendor.cookie })).status, 200);
+  assert.equal(
+    (await client.call("POST", `/api/orders/${thirdId}/status`, { cookie: vendor.cookie, body: { status: "arrived" } })).status,
+    200
+  );
+  const thirdView = await client.call("GET", `/api/orders/${thirdId}`, { cookie: customer.cookie });
+  assert.equal(
+    (
+      await client.call("POST", `/api/orders/${thirdId}/verify-otp`, {
+        cookie: vendor.cookie,
+        body: { otp: thirdView.data.order.handoverOtp },
+      })
+    ).status,
+    200
+  );
+  assert.equal((await client.call("POST", `/api/orders/${thirdId}/payment/cash`, { cookie: vendor.cookie })).status, 200);
+  const secondReview = await client.call("POST", `/api/orders/${thirdId}/review`, {
+    cookie: customer.cookie,
+    body: { rating: 4 },
+  });
+  assert.equal(secondReview.status, 201, secondReview.text);
+  assert.equal(secondReview.data.order.review.rating, 4);
+  assert.equal(secondReview.data.order.review.comment, "");
+
+  const vendorMe2 = await client.call("GET", "/api/auth/me", { cookie: vendor.cookie });
+  assert.equal(vendorMe2.data.user.rating, 4.5);
+  assert.equal(vendorMe2.data.user.ratingCount, 2);
+
+  const customerList = await client.call("GET", "/api/orders", { cookie: customer.cookie });
+  const secondListed = customerList.data.orders.find((item) => item.id === secondId);
+  assert.equal(secondListed.vendorRating, 4.5);
+  assert.equal(secondListed.vendorRatingCount, 2);
+  assert.equal(secondListed.review.rating, 5);
+  assert.equal(secondListed.handoverOtp, null);
+
+  /* Unrelated vendors never receive the order, OTP or review. */
+  const otherVendorBoard = await client.call("GET", "/api/vendor/orders", { cookie: otherVendor.cookie });
+  assert.ok(!otherVendorBoard.text.includes(secondId));
+
+  /* --- Per-vendor OTP rate limit (15 attempts/min) --- */
+  const limitVendor = await client.signup("vendor", "otp.limit@example.com", "Limit Vendor");
+  const limitOrder = await client.call("POST", "/api/orders", { cookie: customer.cookie, body: orderPayload() });
+  const limitId = limitOrder.data.order.id;
+  assert.equal((await client.call("POST", `/api/orders/${limitId}/accept`, { cookie: limitVendor.cookie })).status, 200);
+  assert.equal(
+    (await client.call("POST", `/api/orders/${limitId}/status`, { cookie: limitVendor.cookie, body: { status: "arrived" } })).status,
+    200
+  );
+  for (let attempt = 1; attempt <= 15; attempt++) {
+    const malformedOtp = await client.call("POST", `/api/orders/${limitId}/verify-otp`, {
+      cookie: limitVendor.cookie,
+      body: { otp: "abc" },
+    });
+    assert.equal(malformedOtp.status, 400, `attempt ${attempt} should pass the limiter`);
+  }
+  const throttledOtp = await client.call("POST", `/api/orders/${limitId}/verify-otp`, {
+    cookie: limitVendor.cookie,
+    body: { otp: "abc" },
+  });
+  assert.equal(throttledOtp.status, 429);
+  assert.ok(throttledOtp.data.retryAfter > 0);
 });
 
 test("contact form, rate limits and input hardening", async () => {
@@ -1101,21 +1432,52 @@ test("chat assistant: validation, intents, estimates, order context and rate lim
 
   const trackArrived = await askCustomer(`status ${orderId}`);
   assert.equal(trackArrived.data.card.status, "arrived");
+  assert.equal(trackArrived.data.card.handoverVerified, false);
   assert.match(trackArrived.data.reply, /arrived for/i);
+  assert.match(trackArrived.data.reply, /handover OTP/i);
 
   const vendorPayArrived = await askVendor("How does payout work?");
   assert.ok(
-    vendorPayArrived.data.quickReplies.some((item) => item.href === `pages/vendor/payment.html?order=${orderId}`),
-    "arrived orders should link straight to the payment desk"
+    !vendorPayArrived.data.quickReplies.some((item) => String(item.href || "").includes("payment.html")),
+    "payment desk stays locked until the handover OTP is verified"
   );
+  assert.ok(vendorPayArrived.data.quickReplies.some((item) => item.href === "pages/vendor/dashboard.html"));
   assert.ok(vendorPayArrived.data.reply.includes(orderId));
+  assert.match(vendorPayArrived.data.reply, /handover OTP/i);
 
   const vendorTrack = await askVendor(`status ${orderId}`);
   assert.equal(vendorTrack.data.intent, "track");
   assert.equal(vendorTrack.data.card.id, orderId);
   assert.equal(vendorTrack.data.card.status, "arrived");
+  assert.equal(vendorTrack.data.card.handoverVerified, false);
   assert.equal(
     vendorTrack.data.card.actions.find((action) => action.primary).href,
+    "pages/vendor/dashboard.html",
+    "vendor is sent to the board to verify the OTP first"
+  );
+
+  const chatCustomerView = await client.call("GET", `/api/orders/${orderId}`, { cookie: chatCustomer.cookie });
+  const chatOtp = chatCustomerView.data.order.handoverOtp;
+  assert.match(chatOtp, /^\d{6}$/);
+  const chatVerify = await client.call("POST", `/api/orders/${orderId}/verify-otp`, {
+    cookie: chatVendor.cookie,
+    body: { otp: chatOtp },
+  });
+  assert.equal(chatVerify.status, 200, chatVerify.text);
+
+  const trackVerified = await askCustomer(`status ${orderId}`);
+  assert.equal(trackVerified.data.card.handoverVerified, true);
+  assert.match(trackVerified.data.reply, /OTP is verified/i);
+
+  const vendorPayVerified = await askVendor("How does payout work?");
+  assert.ok(
+    vendorPayVerified.data.quickReplies.some((item) => item.href === `pages/vendor/payment.html?order=${orderId}`),
+    "verified orders link straight to the payment desk"
+  );
+  const vendorTrackVerified = await askVendor(`status ${orderId}`);
+  assert.equal(vendorTrackVerified.data.card.handoverVerified, true);
+  assert.equal(
+    vendorTrackVerified.data.card.actions.find((action) => action.primary).href,
     `pages/vendor/payment.html?order=${orderId}`
   );
 
@@ -1206,6 +1568,12 @@ test("Razorpay-configured server: demo blocked, signature checks and webhook com
       const id = created.data.order.id;
       assert.equal((await api.call("POST", `/api/orders/${id}/accept`, { cookie: vendor.cookie })).status, 200);
       assert.equal((await api.call("POST", `/api/orders/${id}/status`, { cookie: vendor.cookie, body: { status: "arrived" } })).status, 200);
+      const detail = await api.call("GET", `/api/orders/${id}`, { cookie: customer.cookie });
+      const otp = detail.data.order.handoverOtp;
+      assert.match(otp, /^\d{6}$/);
+      const verify = await api.call("POST", `/api/orders/${id}/verify-otp`, { cookie: vendor.cookie, body: { otp } });
+      assert.equal(verify.status, 200, verify.text);
+      assert.equal(verify.data.order.handoverVerified, true);
       return { id, amount: created.data.order.amount };
     }
 

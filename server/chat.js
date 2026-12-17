@@ -428,13 +428,18 @@ function buildOrderCard(order, context) {
     vendorName: order.vendorBusinessName || order.vendorName || "",
     customerName: isVendor ? order.customerName || "Customer" : "",
     addressPreview: isVendor && !order.vendorId ? order.addressPreview || "" : "",
+    handoverVerified: Boolean(order.handoverVerified),
     actions: [],
   };
 
   if (isVendor) {
     if (order.vendorId && Number(order.vendorId) === Number(user.id)) {
       if (order.status === "arrived") {
-        card.actions.push({ label: "Open payment desk", href: ROLE_PAGES.payment(order.id), primary: true });
+        if (order.handoverVerified) {
+          card.actions.push({ label: "Open payment desk", href: ROLE_PAGES.payment(order.id), primary: true });
+        } else {
+          card.actions.push({ label: "Verify handover OTP", href: ROLE_PAGES.dashboard, primary: true });
+        }
       } else if (["accepted", "en_route"].includes(order.status)) {
         card.actions.push({ label: "Open board", href: ROLE_PAGES.dashboard, primary: true });
       } else if (["completed", "cancelled"].includes(order.status)) {
@@ -471,7 +476,9 @@ function orderStatusResponse(order, context, options = {}) {
     if (order.status === "new") {
       reply = `Order ${order.id} is unassigned and waiting for a vendor to accept it. Until then it only shows the customer's first name and a masked area.`;
     } else if (order.status === "arrived") {
-      reply = `Order ${order.id} is marked arrived. The payment desk is unlocked so you can settle the payout with the customer.`;
+      reply = order.handoverVerified
+        ? `Order ${order.id} is marked arrived and the handover OTP is verified. The payment desk is unlocked so you can settle the payout with the customer.`
+        : `Order ${order.id} is marked arrived. Ask the customer for their 6-digit handover OTP and verify it on your dashboard to unlock the payment desk.`;
     } else if (order.status === "completed") {
       reply = `Order ${order.id} is completed — ${paymentLabel}${order.paymentMethod ? ` (${order.paymentMethod})` : ""}. You'll find it in your history.`;
     } else if (order.status === "cancelled") {
@@ -486,7 +493,9 @@ function orderStatusResponse(order, context, options = {}) {
   } else if (order.status === "en_route") {
     reply = `${vendorName} is on the way for ${order.id}. Open tracking to follow their live location.`;
   } else if (order.status === "arrived") {
-    reply = `${vendorName} has arrived for ${order.id}. They'll weigh your scrap and pay you on the spot.`;
+    reply = order.handoverVerified
+      ? `${vendorName} has arrived for ${order.id} and your handover OTP is verified. They'll weigh your scrap and pay you on the spot.`
+      : `${vendorName} has arrived for ${order.id}. Share the 6-digit handover OTP from live tracking once your scrap is ready so they can unlock payment.`;
   } else if (order.status === "completed") {
     reply = `Order ${order.id} is complete — ${paymentLabel}${order.paymentMethod ? ` (${order.paymentMethod})` : ""}. Your receipt is saved in My Orders.`;
   } else if (order.status === "cancelled") {
@@ -511,17 +520,20 @@ function vendorBoardResponse(context) {
   const active = Array.isArray(board.activeOrders) ? board.activeOrders : [];
   const arrived = active.find((order) => order.status === "arrived");
   const arrivedCount = active.filter((order) => order.status === "arrived").length;
+  const arrivedReady = arrived && arrived.handoverVerified;
 
   const parts = [];
   if (board.newCount) parts.push(`${board.newCount} new request${board.newCount === 1 ? "" : "s"} waiting for a response`);
   if (active.length) parts.push(`${active.length} active pickup${active.length === 1 ? "" : "s"}`);
-  if (arrived) parts.push(`${arrived.id} is arrived and ready for payment`);
+  if (arrivedReady) parts.push(`${arrived.id} is arrived with OTP verified and ready for payment`);
+  else if (arrived) parts.push(`${arrived.id} is arrived — verify the customer's handover OTP to unlock payment`);
   const reply = parts.length
     ? `Here's your board snapshot: ${parts.join(", ")}.`
     : "Your board is clear right now. New customer requests show up the moment they're booked.";
 
   const actions = [];
-  if (arrived) actions.push({ label: "Open payment desk", href: ROLE_PAGES.payment(arrived.id), primary: true });
+  if (arrivedReady) actions.push({ label: "Open payment desk", href: ROLE_PAGES.payment(arrived.id), primary: true });
+  else if (arrived) actions.push({ label: "Verify handover OTP", href: ROLE_PAGES.dashboard, primary: true });
   actions.push({ label: "Open dashboard", href: ROLE_PAGES.dashboard, primary: arrived ? undefined : true });
 
   const card = {
@@ -541,6 +553,7 @@ function vendorBoardResponse(context) {
         statusTone: meta.tone,
         customerName: order.customerName || "Customer",
         amount: Number(order.amount) || 0,
+        handoverVerified: Boolean(order.handoverVerified),
       };
     }),
     actions,
@@ -801,12 +814,14 @@ export function buildChatReply({ message, context = {}, razorpayEnabled = false 
         ? "Razorpay checkout is live, so you can settle by card or UPI, with cash as a fallback."
         : "Right now the desk uses a clearly labelled demo mode for online payments, or you can record cash at pickup.";
       const arrivedLine = arrived
-        ? ` Order ${arrived.id} is already marked Arrived — settle it from the payment desk.`
+        ? arrived.handoverVerified
+          ? ` Order ${arrived.id} is already marked Arrived with the handover OTP verified — settle it from the payment desk.`
+          : ` Order ${arrived.id} is marked Arrived. Ask the customer for their 6-digit handover OTP and verify it on your dashboard to unlock the payment desk.`
         : "";
       return respond(
-        `At pickup, you pay the customer the scrap value. Mark the order "Arrived", open the payment desk and settle it.${arrivedLine} ${modeLine} Either way the order completes, the customer gets a receipt and it lands in your history.`,
+        `At pickup, you pay the customer the scrap value. Mark the order "Arrived", verify the customer's handover OTP, then settle it from the payment desk.${arrivedLine} ${modeLine} Either way the order completes, the customer gets a receipt and it lands in your history.`,
         [
-          arrived
+          arrived && arrived.handoverVerified
             ? link("Open payment desk", ROLE_PAGES.payment(arrived.id))
             : link("Open dashboard", ROLE_PAGES.dashboard),
           chip("Show my board"),
@@ -821,7 +836,7 @@ export function buildChatReply({ message, context = {}, razorpayEnabled = false 
       ? link(active.status === "arrived" ? "View order" : "Track my pickup", active.status === "arrived" ? ROLE_PAGES.order(active.id) : ROLE_PAGES.tracking(active.id))
       : link("Book a pickup", ROLE_PAGES.book);
     return respond(
-      "You never pay to use Scrap Uncle — the vendor pays you for your scrap at pickup. The amount is calculated when you book (a flat ₹10 service charge is included). Once the vendor marks \"Arrived\", they settle it via Razorpay/UPI or cash, and your receipt is saved automatically in My Orders.",
+      "You never pay to use Scrap Uncle — the vendor pays you for your scrap at pickup. The amount is calculated when you book (a flat ₹10 service charge is included). Once the vendor marks \"Arrived\", share the 6-digit handover OTP from live tracking so they can verify it, then they settle via Razorpay/UPI or cash and your receipt is saved automatically in My Orders.",
       [linkChip, chip("Estimate my scrap"), chip("Scrap prices")],
       { intent: "payment" }
     );
@@ -851,7 +866,7 @@ export function buildChatReply({ message, context = {}, razorpayEnabled = false 
   if (HOW_RE.test(n)) {
     if (role === "vendor") {
       return respond(
-        "Here's the vendor loop: new customer requests appear on your board instantly, you accept the ones in your area, share live location as you head over, mark \"Arrived\" at pickup, then settle the payment and the order completes. Your profile, service area and availability can be edited from the dashboard anytime.",
+        "Here's the vendor loop: new customer requests appear on your board instantly, you accept the ones in your area, share live location as you head over, mark \"Arrived\" at pickup, verify the customer's 6-digit handover OTP, then settle the payment and the order completes. Your profile, service area and availability can be edited from the dashboard anytime.",
         [chip("Show my board"), chip("How does payout work?"), link("Open dashboard", ROLE_PAGES.dashboard)],
         { intent: "how-it-works" }
       );
