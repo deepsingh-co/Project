@@ -11,6 +11,12 @@
   align-items: start;
 }
 
+.tracking-primary {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
 .map-panel {
   padding: 20px;
   border-radius: 32px;
@@ -153,6 +159,391 @@
   font-size: 0.72rem;
 }
 
+/* ---------- Handover OTP + vendor trust ---------- */
+
+.handover-panel {
+  padding: 24px 26px;
+  border-radius: 32px;
+  background:
+    radial-gradient(460px 260px at 96% 0%, rgba(217, 164, 65, 0.16), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.handover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.handover-head .eyebrow {
+  margin-bottom: 8px;
+}
+
+.handover-head .section-title {
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  margin-bottom: 4px;
+}
+
+.handover-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.handover-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.trust-card,
+.otp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(255, 253, 249, 0.82);
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.trust-card[data-state="ready"] {
+  border-color: rgba(50, 217, 108, 0.42);
+}
+
+.otp-card[data-state="active"] {
+  border-color: rgba(50, 217, 108, 0.6);
+  background:
+    radial-gradient(280px 180px at 90% 0%, rgba(50, 217, 108, 0.22), transparent 65%),
+    rgba(255, 253, 249, 0.95);
+  box-shadow: 0 16px 36px rgba(31, 196, 95, 0.14);
+}
+
+.otp-card[data-state="verified"] {
+  border-color: rgba(20, 107, 56, 0.3);
+  background: var(--green-wash);
+}
+
+.otp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.otp-state-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(33, 28, 24, 0.07);
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.otp-card[data-state="active"] .otp-state-pill {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.otp-card[data-state="verified"] .otp-state-pill {
+  background: var(--green-deep);
+  color: var(--paper);
+}
+
+.trust-body,
+.otp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.trust-locked,
+.otp-locked,
+.otp-verified {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.trust-lock-icon,
+.otp-lock-icon,
+.otp-verified-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(33, 28, 24, 0.06);
+  color: var(--muted);
+}
+
+.trust-lock-icon .icon,
+.otp-lock-icon .icon,
+.otp-verified-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.otp-verified-icon {
+  background: var(--green);
+  color: var(--ink);
+  box-shadow: 0 8px 20px rgba(31, 196, 95, 0.3);
+  animation: otp-verified-pop 0.55s var(--ease) both;
+}
+
+.trust-locked strong,
+.otp-locked strong,
+.otp-verified strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.trust-locked p,
+.otp-locked p,
+.otp-verified p {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.trust-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.trust-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.trust-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trust-identity > strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.trust-owner {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.trust-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--green-deep);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.trust-verified .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.trust-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.trust-rating strong {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.trust-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.trust-call:hover {
+  transform: translateY(-1px);
+  border-color: var(--green-deep);
+  background: var(--green-wash);
+}
+
+.trust-call .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--green-deep);
+  flex: 0 0 auto;
+}
+
+.trust-call span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.trust-call small {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.trust-phone-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.trust-phone-missing .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.otp-digits {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.otp-group {
+  display: flex;
+  gap: 5px;
+}
+
+.otp-digit {
+  display: inline-grid;
+  place-items: center;
+  width: clamp(30px, 2.7vw, 40px);
+  height: clamp(42px, 3.6vw, 52px);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 8px 18px rgba(64, 48, 29, 0.09);
+  animation: otp-digit-in 0.5s var(--ease) both;
+}
+
+.otp-group .otp-digit:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.otp-group .otp-digit:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.otp-sep {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.otp-hint {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  margin-top: auto;
+}
+
+.otp-hint[hidden],
+.otp-copy[hidden] {
+  display: none;
+}
+
+.otp-copy {
+  align-self: flex-start;
+  gap: 7px;
+  padding: 9px 14px;
+  font-size: 0.7rem;
+}
+
+.otp-copy .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.otp-copy.is-copied {
+  border-color: var(--green-deep);
+  background: var(--green-wash);
+  color: var(--green-deep);
+}
+
+@keyframes otp-digit-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes otp-verified-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  70% { transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
 @media (max-width: 1000px) {
   .tracking-grid {
     grid-template-columns: 1fr;
@@ -170,5 +561,43 @@
 
   .tracking-grid .map-frame #map {
     height: 60vh;
+  }
+
+  .handover-panel {
+    padding: 20px 18px;
+  }
+
+  .handover-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .otp-digit {
+    width: 36px;
+    height: 46px;
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .otp-digit {
+    width: 30px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+
+  .otp-group {
+    gap: 4px;
+  }
+
+  .otp-digits {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-digit,
+  .otp-verified-icon,
+  .pickup-pin {
+    animation: none;
   }
 }

@@ -33,7 +33,12 @@
   }
 
   function canPay() {
-    return Boolean(state.order && state.order.status === "arrived" && !isPaid(state.order));
+    return Boolean(
+      state.order &&
+        state.order.status === "arrived" &&
+        state.order.handoverVerified &&
+        !isPaid(state.order)
+    );
   }
 
   function isPaid(order) {
@@ -131,6 +136,15 @@
       return;
     }
 
+    if (!order.handoverVerified) {
+      showNotice(
+        `<strong>Payment is locked.</strong> Ask the customer for their 6-digit handover OTP and verify it on your <a href="dashboard.html?order=${encodeURIComponent(order.id)}#orders">vendor dashboard</a> to unlock the payment desk.`
+      );
+      setStatus("Verify the customer's handover OTP before collecting payment.");
+      setBusy(false);
+      return;
+    }
+
     showNotice("");
     applyModeCopy();
     setBusy(false);
@@ -153,6 +167,10 @@
     }
     const payload = await window.SU.api("/vendor/orders");
     const active = payload.activeOrders || [];
+    const arrivedReady = active.find(
+      (order) => order.status === "arrived" && order.handoverVerified && !isPaid(order)
+    );
+    if (arrivedReady) return arrivedReady.id;
     const arrived = active.find((order) => order.status === "arrived" && !isPaid(order));
     if (arrived) return arrived.id;
     const arrivedAny = active.find((order) => order.status === "arrived");

@@ -26,6 +26,7 @@
   let pickupLatLng = null;
   let vendorLatLng = null;
   let order = null;
+  let copyResetTimer = null;
 
   const vendorIcon =
     typeof L !== "undefined"
@@ -186,19 +187,23 @@
     } else if (order.status === "accepted") {
       setStatus(
         order.vendorLat != null
-          ? "Vendor accepted and live location is connected."
-          : "Vendor accepted your pickup. Live location will appear when they start moving.",
+          ? "Vendor accepted and live location is connected. Your handover OTP is ready below."
+          : "Vendor accepted your pickup. Live location will appear when they start moving — your handover OTP is ready below.",
         order.vendorLat != null ? "success" : ""
       );
     } else if (order.status === "en_route") {
       setStatus(
         order.vendorLat != null
-          ? "Live location connected — your vendor is on the way."
-          : "Your vendor started navigation. Waiting for their live location…",
+          ? "Live location connected — your vendor is on the way. Your handover OTP is ready below."
+          : "Your vendor started navigation. Waiting for their live location — your handover OTP is ready below.",
         order.vendorLat != null ? "success" : ""
       );
     } else if (order.status === "arrived") {
-      setStatus("Your vendor has arrived at the pickup address. Keep your scrap ready for weighing.", "success");
+      if (order.handoverVerified) {
+        setStatus("Handover verified — payment is unlocked and your vendor is settling the payout.", "success");
+      } else {
+        setStatus("Your vendor has arrived. Share your handover OTP below once your scrap is ready.", "success");
+      }
     } else if (order.status === "completed") {
       setStatus(
         `Pickup completed — ${window.SU.money(order.finalAmount ?? order.amount)} settled. Receipt saved in My orders.`,
@@ -209,9 +214,202 @@
     }
   }
 
+  function renderTrust(current) {
+    const card = document.getElementById("trustCard");
+    const body = document.getElementById("trustBody");
+    if (!card || !body) return;
+    const SU = window.SU;
+    const business = current.vendorBusinessName || "";
+    const owner = current.vendorName || "";
+    const display = business || owner;
+    if (!current.vendorId || !display) {
+      card.dataset.state = "locked";
+      body.innerHTML = `
+        <div class="trust-locked">
+          <span class="trust-lock-icon" aria-hidden="true">${SU.icon("user")}</span>
+          <div>
+            <strong>Waiting for a vendor</strong>
+            <p>Their name, phone number and rating appear here as soon as someone accepts.</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    card.dataset.state = "ready";
+    const rating = Number(current.vendorRating || 0);
+    const count = Number(current.vendorRatingCount || 0);
+    const ratingHtml =
+      count > 0
+        ? `${SU.ratingMeter(rating, { label: `Rated ${rating.toFixed(1)} out of 5 from ${count} review${count === 1 ? "" : "s"}` })}<strong>${rating.toFixed(1)}</strong><span>${count} review${count === 1 ? "" : "s"}</span>`
+        : `${SU.ratingMeter(0, { label: "No reviews yet" })}<strong>New</strong><span>No reviews yet</span>`;
+    const phone = String(current.vendorPhone || "");
+    const phoneHtml = phone
+      ? `<a class="trust-call" href="tel:${SU.escapeHtml(phone.replace(/[^\d+]/g, ""))}" aria-label="Call ${SU.escapeHtml(display)} at ${SU.escapeHtml(phone)}">${SU.icon("phone")}<span><small>Call vendor</small>${SU.escapeHtml(phone)}</span></a>`
+      : `<span class="trust-phone-missing">${SU.icon("phone")}<span>Phone number will be shared by the vendor soon.</span></span>`;
+
+    body.innerHTML = `
+      <div class="trust-profile">
+        <span class="trust-avatar" aria-hidden="true">${SU.escapeHtml(display.trim().charAt(0).toUpperCase() || "V")}</span>
+        <div class="trust-identity">
+          <strong>${SU.escapeHtml(display)}</strong>
+          ${business && owner && business !== owner ? `<span class="trust-owner">Owner: ${SU.escapeHtml(owner)}</span>` : ""}
+          <span class="trust-verified">${SU.icon("shield")} Verified Scrap Uncle partner</span>
+        </div>
+      </div>
+      <div class="trust-rating">${ratingHtml}</div>
+      ${phoneHtml}`;
+  }
+
+  function renderOtp(current) {
+    const card = document.getElementById("otpCard");
+    const body = document.getElementById("otpBody");
+    const pill = document.getElementById("otpStatePill");
+    const hint = document.getElementById("otpHint");
+    const copyBtn = document.getElementById("otpCopyBtn");
+    if (!card || !body) return;
+    const SU = window.SU;
+    const setHint = (text) => {
+      if (!hint) return;
+      hint.textContent = text || "";
+      hint.hidden = !text;
+    };
+
+    const otp = typeof current.handoverOtp === "string" ? current.handoverOtp : "";
+    const verified = Boolean(current.handoverVerified);
+    const active =
+      Boolean(current.vendorId) &&
+      /^\d{6}$/.test(otp) &&
+      !verified &&
+      ["accepted", "en_route", "arrived"].includes(current.status);
+
+    if (copyBtn) copyBtn.hidden = !active;
+
+    if (verified) {
+      card.dataset.state = "verified";
+      if (pill) pill.textContent = "Verified";
+      const when = current.handoverVerifiedAt ? SU.formatDateTime(current.handoverVerifiedAt) : "";
+      body.innerHTML = `
+        <div class="otp-verified">
+          <span class="otp-verified-icon" aria-hidden="true">${SU.icon("check-circle")}</span>
+          <div>
+            <strong>Handover verified</strong>
+            <p>${when ? `Verified ${SU.escapeHtml(when)}. ` : ""}Payment is unlocked and your payout settles at the door.</p>
+          </div>
+        </div>`;
+      setHint(
+        current.status === "completed"
+          ? "Pickup complete. Your receipt is saved in My orders."
+          : "The vendor verified your code. No further action is needed."
+      );
+      return;
+    }
+
+    if (active) {
+      card.dataset.state = "active";
+      if (pill) pill.textContent = "Ready";
+      const digits = otp.split("");
+      const digitSpan = (digit) => `<span class="otp-digit" aria-hidden="true">${digit}</span>`;
+      body.innerHTML = `
+        <span class="sr-only">Your handover OTP is ${digits.join(" ")}.</span>
+        <div class="otp-digits" aria-hidden="true">
+          <span class="otp-group">${digits.slice(0, 3).map(digitSpan).join("")}</span>
+          <span class="otp-sep"></span>
+          <span class="otp-group">${digits.slice(3).map(digitSpan).join("")}</span>
+        </div>`;
+      setHint(
+        current.status === "arrived"
+          ? "Your vendor is at your door — share this code only when your scrap is ready for handover."
+          : "Keep this code private until handover. It unlocks your vendor's payment desk when they verify it."
+      );
+      return;
+    }
+
+    card.dataset.state = "locked";
+    if (pill) pill.textContent = current.status === "cancelled" ? "Not needed" : "Locked";
+    if (current.status === "cancelled") {
+      body.innerHTML = `
+        <div class="otp-locked">
+          <span class="otp-lock-icon" aria-hidden="true">${SU.icon("info")}</span>
+          <div>
+            <strong>No OTP needed</strong>
+            <p>This pickup was cancelled, so no handover code was issued.</p>
+          </div>
+        </div>`;
+      setHint("");
+      return;
+    }
+    body.innerHTML = `
+      <div class="otp-locked">
+        <span class="otp-lock-icon" aria-hidden="true">${SU.icon("lock")}</span>
+        <div>
+          <strong>OTP locked</strong>
+          <p>A 6-digit code is generated the moment a verified vendor accepts your pickup.</p>
+        </div>
+      </div>`;
+    setHint("You'll be notified the instant your code is ready.");
+  }
+
+  function resetCopyLabel() {
+    window.clearTimeout(copyResetTimer);
+    const copyBtn = document.getElementById("otpCopyBtn");
+    const label = document.getElementById("otpCopyLabel");
+    if (copyBtn) copyBtn.classList.remove("is-copied");
+    if (label) label.textContent = "Copy code";
+  }
+
+  function legacyCopy(text) {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.className = "sr-only";
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async function copyOtp() {
+    const code = order?.handoverOtp;
+    if (!code) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      }
+    } catch (error) {
+      copied = false;
+    }
+    if (!copied) copied = legacyCopy(code);
+    const copyBtn = document.getElementById("otpCopyBtn");
+    const label = document.getElementById("otpCopyLabel");
+    if (!copied) {
+      window.SU.toast("Couldn't copy automatically — read the code aloud to your vendor.", "info");
+      return;
+    }
+    window.clearTimeout(copyResetTimer);
+    if (copyBtn) copyBtn.classList.add("is-copied");
+    if (label) label.textContent = "Copied!";
+    window.SU.toast("Handover OTP copied.", "success", { timeout: 2200 });
+    copyResetTimer = window.setTimeout(() => {
+      if (copyBtn) copyBtn.classList.remove("is-copied");
+      if (label) label.textContent = "Copy code";
+    }, 1800);
+  }
+
   function renderOrder(nextOrder) {
     if (!nextOrder) return;
     order = nextOrder;
+    const otpKey = `${nextOrder.id}:${nextOrder.handoverOtp || ""}`;
+    if (otpKey !== renderOrder.lastOtpKey) {
+      renderOrder.lastOtpKey = otpKey;
+      resetCopyLabel();
+    }
     setText("trackingOrderId", order.id);
     setText("trackingSlot", `${window.SU.formatDate(order.pickupDate)} · ${order.pickupSlot || "—"}`);
     setText("trackingAddress", order.address || "Not provided");
@@ -242,6 +440,8 @@
       }
     }
 
+    renderTrust(order);
+    renderOtp(order);
     renderStatus();
     renderSteps(order.status);
     window.setTimeout(() => map?.invalidateSize(), 80);
@@ -293,6 +493,8 @@
       if (error?.status === 0) setStatus(error.message, "error");
       return;
     }
+
+    document.getElementById("otpCopyBtn")?.addEventListener("click", copyOtp);
 
     let activeId = "";
     try {

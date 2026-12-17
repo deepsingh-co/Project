@@ -187,7 +187,7 @@
   overflow-wrap: anywhere;
 }
 
-.order-meta dd span {
+.order-meta dd > span {
   display: block;
   margin-top: 1px;
   color: var(--muted);
@@ -319,6 +319,267 @@
   opacity: 0.62;
   cursor: progress;
   transform: none;
+}
+
+.actions a.accept.is-locked {
+  background: rgba(33, 28, 24, 0.08);
+  color: var(--muted);
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.actions .locked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* ---------- Handover OTP verification ---------- */
+
+.otp-verify {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(217, 164, 65, 0.5);
+  border-radius: 18px;
+  background:
+    radial-gradient(240px 140px at 100% 0%, rgba(217, 164, 65, 0.2), transparent 70%),
+    var(--surface-2);
+}
+
+.otp-verify-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.otp-verify-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: rgba(217, 164, 65, 0.22);
+  color: #8a5a08;
+}
+
+.otp-verify-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.otp-verify-head strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 1px;
+}
+
+.otp-verify-head div span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.otp-verify-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.otp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.32em;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.otp-input::placeholder {
+  color: var(--muted-2);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+.otp-input:focus {
+  outline: none;
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 4px rgba(50, 217, 108, 0.18);
+}
+
+.otp-input.is-invalid {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.12);
+}
+
+.otp-input:disabled {
+  opacity: 0.65;
+  background: var(--cream-soft);
+}
+
+.otp-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: var(--green);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.otp-submit:hover {
+  background: var(--green-strong);
+  transform: translateY(-1px);
+}
+
+.otp-submit:disabled {
+  opacity: 0.65;
+  cursor: progress;
+  transform: none;
+}
+
+.otp-submit .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.otp-submit .btn-spinner {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+
+.otp-msg {
+  min-height: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.otp-msg:empty {
+  display: none;
+}
+
+.otp-msg[data-state="error"] {
+  color: #a3271b;
+  font-weight: 600;
+}
+
+.otp-msg[data-state="success"] {
+  color: var(--green-deep);
+  font-weight: 600;
+}
+
+.otp-verified-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(20, 107, 56, 0.22);
+  border-radius: 16px;
+  background: var(--green-wash);
+}
+
+.otp-verified-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--ink);
+}
+
+.otp-verified-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.otp-verified-row strong {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.otp-verified-row span:not(.otp-verified-icon) {
+  display: block;
+  color: var(--green-deep);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.is-shake {
+  animation: su-shake 0.36s var(--ease);
+}
+
+@keyframes su-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* ---------- Customer review on history cards ---------- */
+
+.vendor-review {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.vendor-review-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.vendor-review-head strong {
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.vendor-review-comment {
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  font-style: italic;
+  overflow-wrap: anywhere;
 }
 
 .actions .btn-spinner {
@@ -467,6 +728,32 @@
   margin-left: auto;
 }
 
+.vendor-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 18px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.vendor-rating strong {
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vendor-rating-stars {
+  display: inline-flex;
+  align-items: center;
+}
+
 .profile-card a {
   color: var(--green-deep);
   font-weight: 600;
@@ -511,6 +798,14 @@
 }
 
 @media (max-width: 640px) {
+  .otp-verify-row {
+    flex-direction: column;
+  }
+
+  .otp-submit {
+    min-height: 42px;
+  }
+
   .dash-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -535,5 +830,11 @@
 
   .profile-head .badge {
     margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-shake {
+    animation: none;
   }
 }

@@ -220,6 +220,296 @@
   height: 15px;
 }
 
+/* ---------- Handover OTP + partner summary ---------- */
+
+.confirm-handover {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 253, 249, 0.82);
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.confirm-handover[hidden] {
+  display: none;
+}
+
+.confirm-handover[data-state="active"] {
+  border-color: rgba(50, 217, 108, 0.6);
+  background:
+    radial-gradient(280px 180px at 94% 0%, rgba(50, 217, 108, 0.22), transparent 65%),
+    rgba(255, 253, 249, 0.95);
+  box-shadow: 0 16px 34px rgba(31, 196, 95, 0.14);
+}
+
+.confirm-handover[data-state="verified"] {
+  border-color: rgba(20, 107, 56, 0.28);
+  background: var(--green-wash);
+}
+
+.confirm-handover-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.confirm-handover-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+
+.confirm-handover[data-state="active"] .confirm-handover-icon {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.confirm-handover[data-state="verified"] .confirm-handover-icon {
+  background: var(--green-deep);
+  color: var(--paper);
+}
+
+.confirm-handover-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.confirm-handover-head > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.confirm-handover-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 1px;
+}
+
+.confirm-handover-head strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.confirm-handover-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(33, 28, 24, 0.07);
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.confirm-handover[data-state="active"] .confirm-handover-pill {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.confirm-handover[data-state="verified"] .confirm-handover-pill {
+  background: var(--green-deep);
+  color: var(--paper);
+}
+
+.confirm-handover-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.confirm-handover-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.confirm-handover-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(33, 28, 24, 0.06);
+  color: var(--muted);
+}
+
+.confirm-handover-badge.is-verified {
+  background: var(--green);
+  color: var(--ink);
+  box-shadow: 0 8px 20px rgba(31, 196, 95, 0.3);
+}
+
+.confirm-handover-badge .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.confirm-handover-row strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.confirm-handover-row p {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.confirm-partner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+}
+
+.confirm-partner-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.confirm-partner-main > strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.confirm-partner-rating {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.confirm-partner-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.confirm-partner-call:hover {
+  transform: translateY(-1px);
+  border-color: var(--green-deep);
+  background: var(--green-wash);
+}
+
+.confirm-partner-call .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--green-deep);
+}
+
+.confirm-otp-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.confirm-otp-digits {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.confirm-otp-group {
+  display: flex;
+  gap: 5px;
+}
+
+.confirm-otp-digit {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 8px 18px rgba(64, 48, 29, 0.09);
+  animation: confirm-otp-in 0.5s var(--ease) both;
+}
+
+.confirm-otp-group .confirm-otp-digit:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.confirm-otp-group .confirm-otp-digit:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.confirm-otp-sep {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.confirm-otp-hint {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+@keyframes confirm-otp-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-otp-digit {
+    animation: none;
+  }
+}
+
 @media (max-width: 940px) {
   .confirm-grid {
     grid-template-columns: 1fr;

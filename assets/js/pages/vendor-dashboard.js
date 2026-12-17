@@ -11,6 +11,7 @@
     newOrders: [],
     activeOrders: [],
     historyOrders: [],
+    otpDrafts: {},
     loaded: false,
   };
 
@@ -83,13 +84,69 @@
             </button>
           </div>`;
       } else if (order.status === "arrived") {
-        actions = `
+        actions = order.handoverVerified
+          ? `
           <div class="actions">
             <a class="accept" href="payment.html?order=${encodeURIComponent(order.id)}">
               ${ICON("rupee")} Collect payment
             </a>
+          </div>`
+          : `
+          <div class="actions">
+            <a class="accept is-locked" aria-disabled="true" title="Verify the customer's handover OTP first">
+              ${ICON("lock")} Collect payment
+            </a>
           </div>`;
       }
+    }
+
+    let handover = "";
+    if (mode === "active" && order.status === "arrived") {
+      if (order.handoverVerified) {
+        handover = `
+          <div class="otp-verified-row">
+            <span class="otp-verified-icon" aria-hidden="true">${ICON("check-circle")}</span>
+            <div>
+              <strong>Handover OTP verified</strong>
+              <span>Payment desk unlocked${
+                order.handoverVerifiedAt ? ` · ${window.SU.escapeHtml(window.SU.formatDateTime(order.handoverVerifiedAt))}` : ""
+              }</span>
+            </div>
+          </div>`;
+      } else {
+        const inputId = `otpInput-${window.SU.escapeHtml(order.id)}`;
+        const draft = window.SU.escapeHtml(state.otpDrafts[order.id] || "");
+        handover = `
+          <form class="otp-verify" data-otp-form novalidate>
+            <div class="otp-verify-head">
+              <span class="otp-verify-icon" aria-hidden="true">${ICON("key")}</span>
+              <div>
+                <strong>Verify handover OTP</strong>
+                <span>Ask the customer for the 6-digit code shown on their tracking page.</span>
+              </div>
+            </div>
+            <div class="otp-verify-row">
+              <label class="sr-only" for="${inputId}">Customer's 6-digit handover OTP</label>
+              <input class="otp-input" id="${inputId}" data-otp-input name="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;" value="${draft}" aria-describedby="${inputId}-msg" />
+              <button class="accept otp-submit" type="submit">${ICON("shield")} Verify OTP</button>
+            </div>
+            <p class="otp-msg" id="${inputId}-msg" data-otp-msg role="status" aria-live="polite"></p>
+          </form>`;
+      }
+    }
+
+    let reviewHtml = "";
+    if (mode === "history" && order.review) {
+      const review = order.review;
+      reviewHtml = `
+        <div class="vendor-review">
+          <div class="vendor-review-head">
+            ${window.SU.ratingMeter(review.rating, { small: true, label: `Customer rated ${Number(review.rating)} out of 5` })}
+            <strong>${Number(review.rating)}.0</strong>
+            <span>Customer review</span>
+          </div>
+          ${review.comment ? `<p class="vendor-review-comment">&ldquo;${window.SU.escapeHtml(review.comment)}&rdquo;</p>` : ""}
+        </div>`;
     }
 
     const vendorPayoutLabel =
@@ -137,6 +194,8 @@
               : ""
           }
         </dl>
+        ${handover}
+        ${reviewHtml}
         <div class="order-card-foot">
           <div class="order-amount">
             <span>${vendorPayoutLabel}</span>
@@ -155,9 +214,25 @@
     const activeEmpty = document.getElementById("activeOrdersEmpty");
     const historyEmpty = document.getElementById("historyEmpty");
 
+    const focusedOtp = document.activeElement?.matches?.("[data-otp-input]") ? document.activeElement : null;
+    const focusOrderId = focusedOtp?.closest("[data-order-id]")?.dataset.orderId || "";
+
     if (newGrid) newGrid.innerHTML = state.newOrders.map((order) => orderCard(order, "new")).join("");
     if (activeGrid) activeGrid.innerHTML = state.activeOrders.map((order) => orderCard(order, "active")).join("");
     if (historyGrid) historyGrid.innerHTML = state.historyOrders.map((order) => orderCard(order, "history")).join("");
+
+    if (focusOrderId) {
+      const input = document.querySelector(`[data-order-id="${CSS.escape(focusOrderId)}"] [data-otp-input]`);
+      if (input) {
+        input.focus({ preventScroll: true });
+        const length = input.value.length;
+        try {
+          input.setSelectionRange(length, length);
+        } catch (error) {
+          /* Some input types do not support selection ranges. */
+        }
+      }
+    }
 
     if (newEmpty) newEmpty.hidden = state.newOrders.length > 0;
     if (activeEmpty) activeEmpty.hidden = state.activeOrders.length > 0;
@@ -235,9 +310,83 @@
     arrived: {
       path: (id) => `/orders/${encodeURIComponent(id)}/status`,
       body: { status: "arrived" },
-      success: "Marked as arrived. Collect payment at the doorstep to complete the order.",
+      success: "Marked as arrived. Ask the customer for their 6-digit handover OTP to unlock payment.",
     },
   };
+
+  async function verifyHandoverOtp(form, orderId) {
+    const input = form.querySelector("[data-otp-input]");
+    const button = form.querySelector('button[type="submit"]');
+    const message = form.querySelector("[data-otp-msg]");
+    const setMsg = (text, kind) => {
+      if (!message) return;
+      message.textContent = text || "";
+      message.dataset.state = kind || "";
+    };
+    const code = String(input?.value || "").replace(/\D/g, "").slice(0, 6);
+    if (input) input.value = code;
+    if (!/^\d{6}$/.test(code)) {
+      setMsg("Enter the 6-digit code shown on the customer's tracking page.", "error");
+      input?.classList.add("is-invalid", "is-shake");
+      input?.focus();
+      return;
+    }
+
+    const original = button ? button.innerHTML : "";
+    if (button) {
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>Verifying…`;
+    }
+    setMsg("Checking the code with the customer's order…");
+
+    try {
+      await window.SU.api(`/orders/${encodeURIComponent(orderId)}/verify-otp`, {
+        method: "POST",
+        body: { otp: code },
+      });
+      delete state.otpDrafts[orderId];
+      window.SU.toast("Handover OTP verified. The payment desk is unlocked.", "success");
+      await loadOrders();
+    } catch (error) {
+      if (error?.status === 401) {
+        window.location.replace(window.SU.authUrl("vendor", window.SU.currentFile()));
+        return;
+      }
+      let text = error?.message || "That code could not be verified.";
+      if (error?.status === 429 && error.retryAfter) {
+        const minutes = Math.max(1, Math.ceil(Number(error.retryAfter) / 60));
+        text = `${text} Try again in about ${minutes} min.`;
+      }
+      setMsg(text, "error");
+      if (input) {
+        input.classList.add("is-invalid");
+        input.classList.remove("is-shake");
+        void input.offsetWidth;
+        input.classList.add("is-shake");
+      }
+      if (error?.status === 429) {
+        if (input) input.disabled = true;
+        if (button) {
+          button.disabled = true;
+          button.classList.remove("is-busy");
+          button.innerHTML = original;
+        }
+        return;
+      }
+      if ([404, 409].includes(error?.status)) {
+        await loadOrders();
+        return;
+      }
+      if (button) {
+        button.disabled = false;
+        button.classList.remove("is-busy");
+        button.innerHTML = original;
+      }
+      input?.focus();
+      input?.select?.();
+    }
+  }
 
   async function runAction(orderId, action, button) {
     const config = ACTION_CONFIG[action];
@@ -351,6 +500,27 @@
     setText("profileAvailability", user.availability || "Not set");
     setText("profileAddress", user.address || "Not set");
     setText("profileEmail", user.email || "—");
+
+    const rating = Number(user.rating || 0);
+    const ratingCount = Number(user.ratingCount || 0);
+    const starsNode = document.getElementById("profileStars");
+    if (starsNode) {
+      starsNode.innerHTML = window.SU.ratingMeter(
+        rating,
+        ratingCount > 0
+          ? { label: `Rated ${rating.toFixed(1)} out of 5 from ${ratingCount} customer review${ratingCount === 1 ? "" : "s"}` }
+          : { label: "No customer reviews yet" }
+      );
+    }
+    setText("profileRatingValue", ratingCount > 0 ? rating.toFixed(1) : "New");
+    setText(
+      "profileRatingCount",
+      ratingCount > 0 ? `${ratingCount} customer review${ratingCount === 1 ? "" : "s"}` : "No reviews yet"
+    );
+    setText(
+      "vendorRatingChipText",
+      ratingCount > 0 ? `${rating.toFixed(1)} · ${ratingCount} review${ratingCount === 1 ? "" : "s"}` : "New vendor"
+    );
 
     const initial = document.getElementById("profileInitial");
     if (initial) {
@@ -667,6 +837,30 @@
       runAction(card.dataset.orderId, actionButton.dataset.action, actionButton);
     });
 
+    document.addEventListener("input", (event) => {
+      const input = event.target.closest?.("[data-otp-input]");
+      if (!input) return;
+      const cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+      if (input.value !== cleaned) input.value = cleaned;
+      const card = input.closest("[data-order-id]");
+      if (card) state.otpDrafts[card.dataset.orderId] = cleaned;
+      input.classList.remove("is-invalid");
+      const msg = input.closest("form")?.querySelector("[data-otp-msg]");
+      if (msg) {
+        msg.textContent = "";
+        msg.dataset.state = "";
+      }
+    });
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-otp-form]");
+      if (!form) return;
+      event.preventDefault();
+      const card = form.closest("[data-order-id]");
+      if (!card) return;
+      verifyHandoverOtp(form, card.dataset.orderId);
+    });
+
     const loaded = await loadOrders();
     if (!loaded) return;
     applyDeepLink();
@@ -674,6 +868,15 @@
     window.SU.onEvent((event) => {
       if (["order:new", "order:removed", "order:update"].includes(event.type)) {
         scheduleReload();
+      }
+      if (event.type === "notification" && event.notification?.type === "review_received") {
+        window.SU.getMe(true)
+          .then((user) => {
+            if (!user) return;
+            state.user = user;
+            renderProfile();
+          })
+          .catch(() => {});
       }
     });
 

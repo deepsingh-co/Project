@@ -27,6 +27,59 @@
     return `<span class="pay-state ${meta.className}">${window.SU.escapeHtml(meta.label)}</span>`;
   }
 
+  function reviewBlock(order) {
+    if (order.status !== "completed" || !order.vendorId) return "";
+    const vendor = order.vendorBusinessName || order.vendorName || "your vendor";
+    const safeId = window.SU.escapeHtml(order.id);
+
+    if (order.review) {
+      const review = order.review;
+      const rating = Number(review.rating) || 0;
+      return `
+        <div class="review-done" data-review-done>
+          <div class="review-done-head">
+            ${window.SU.ratingMeter(rating, {
+              small: true,
+              label: `You rated ${vendor} ${rating} out of 5`,
+            })}
+            <strong>${rating}.0</strong>
+            <span>You rated ${window.SU.escapeHtml(vendor)}</span>
+          </div>
+          ${review.comment ? `<p class="review-comment">&ldquo;${window.SU.escapeHtml(review.comment)}&rdquo;</p>` : ""}
+          <span class="review-date">Reviewed ${window.SU.escapeHtml(window.SU.formatDateTime(review.createdAt))}</span>
+        </div>`;
+    }
+
+    const stars = [5, 4, 3, 2, 1]
+      .map(
+        (value) => `
+          <input type="radio" id="review-star-${safeId}-${value}" name="rating-${safeId}" value="${value}" />
+          <label for="review-star-${safeId}-${value}" title="${value} star${value === 1 ? "" : "s"}">
+            ${ICON("star")}
+            <span class="sr-only">${value} star${value === 1 ? "" : "s"}</span>
+          </label>`
+      )
+      .join("");
+
+    return `
+      <form class="review-form" data-review-form data-order-id="${safeId}" novalidate>
+        <div class="review-head">
+          <span class="review-title">${ICON("star")} Rate ${window.SU.escapeHtml(vendor)}</span>
+          <span class="review-sub">How did this pickup go?</span>
+        </div>
+        <fieldset class="review-stars">
+          <legend class="sr-only">Choose a star rating from 1 to 5</legend>
+          ${stars}
+        </fieldset>
+        <label class="sr-only" for="review-comment-${safeId}">Review comment (optional)</label>
+        <textarea id="review-comment-${safeId}" name="comment" rows="2" maxlength="400" placeholder="Add a note (optional) — punctuality, fairness, care…"></textarea>
+        <div class="review-foot">
+          <p class="review-msg" data-review-msg role="status" aria-live="polite"></p>
+          <button class="review-submit" type="submit">${ICON("send")} Submit review</button>
+        </div>
+      </form>`;
+  }
+
   function orderCard(order) {
     const history = isHistory(order);
     const itemCount = Array.isArray(order.items) ? order.items.length : 0;
@@ -34,6 +87,14 @@
     const summary = window.SU.itemsSummary(order.items, 2);
     const amount = Number(order.finalAmount ?? order.amount ?? 0);
     const vendor = order.vendorBusinessName || order.vendorName || "";
+    const vendorRatingCount = Number(order.vendorRatingCount || 0);
+    const vendorRatingHtml =
+      vendor && vendorRatingCount > 0
+        ? `<span class="vendor-inline-rating">${window.SU.ratingMeter(order.vendorRating, {
+            small: true,
+            label: `Vendor rated ${Number(order.vendorRating || 0).toFixed(1)} out of 5 from ${vendorRatingCount} review${vendorRatingCount === 1 ? "" : "s"}`,
+          })} ${Number(order.vendorRating || 0).toFixed(1)} · ${vendorRatingCount} review${vendorRatingCount === 1 ? "" : "s"}</span>`
+        : "";
     const canCancel = order.status === "new";
 
     let actions = "";
@@ -99,7 +160,7 @@
                     order.vendorPhone
                       ? `<span><a href="tel:${window.SU.escapeHtml(order.vendorPhone.replace(/[^\d+]/g, ""))}">${window.SU.escapeHtml(order.vendorPhone)}</a></span>`
                       : ""
-                  }`
+                  }${vendorRatingHtml}`
                 : "Waiting for a verified vendor"
             }</dd>
           </div>
@@ -116,6 +177,7 @@
           </div>
           ${actions}
         </div>
+        ${reviewBlock(order)}
       </article>`;
   }
 
@@ -182,6 +244,59 @@
     }
   }
 
+  async function submitReview(form, orderId) {
+    const message = form.querySelector("[data-review-msg]");
+    const setMsg = (text, kind) => {
+      if (!message) return;
+      message.textContent = text || "";
+      message.dataset.state = kind || "";
+    };
+    const checked = form.querySelector('input[type="radio"]:checked');
+    if (!checked) {
+      setMsg("Choose a star rating first.", "error");
+      form.querySelector('input[type="radio"]')?.focus();
+      return;
+    }
+    const comment = form.querySelector('textarea[name="comment"]')?.value.trim() || "";
+    const button = form.querySelector('button[type="submit"]');
+    const original = button ? button.innerHTML : "";
+    if (button) {
+      button.disabled = true;
+      button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>Submitting…`;
+    }
+    setMsg("Sending your review…");
+
+    try {
+      const payload = await window.SU.api(`/orders/${encodeURIComponent(orderId)}/review`, {
+        method: "POST",
+        body: { rating: Number(checked.value), comment },
+      });
+      state.orders = state.orders.map((order) => (order.id === orderId ? payload.order : order));
+      render();
+      window.SU.toast("Thanks — your review is in.", "success");
+      window.setTimeout(() => {
+        const card = document.querySelector(`[data-order-id="${CSS.escape(orderId)}"]`);
+        if (!card) return;
+        card.classList.add("is-highlighted");
+        window.setTimeout(() => card.classList.remove("is-highlighted"), 2400);
+      }, 80);
+    } catch (error) {
+      if (error?.status === 401) {
+        window.location.replace(window.SU.authUrl("customer", window.SU.currentFile()));
+        return;
+      }
+      if (error?.status === 409) {
+        await loadOrders({ silent: true });
+        return;
+      }
+      setMsg(error?.message || "Could not save your review. Please try again.", "error");
+      if (button) {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+  }
+
   async function cancelOrder(orderId, button) {
     if (!window.confirm(`Cancel pickup ${orderId}? Vendors will stop seeing this request.`)) return;
     const original = button.innerHTML;
@@ -243,6 +358,13 @@
       const button = event.target.closest("[data-cancel-order]");
       if (!button) return;
       cancelOrder(button.dataset.cancelOrder, button);
+    });
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-review-form]");
+      if (!form) return;
+      event.preventDefault();
+      submitReview(form, form.dataset.orderId);
     });
 
     await loadOrders();

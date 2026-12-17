@@ -194,6 +194,15 @@
     return `<svg class="icon${className ? ` ${className}` : ""}" aria-hidden="true"><use href="${ICON_SPRITE}#i-${escapeHtml(name)}"></use></svg>`;
   }
 
+  /* Five-star meter with a fractional gold fill (nearest 5%). */
+  function ratingMeter(rating, { small = false, label = "" } = {}) {
+    const value = Math.max(0, Math.min(5, Number(rating) || 0));
+    const percent = Math.round((value / 5) * 20) * 5;
+    const stars = Array.from({ length: 5 }, () => icon("star")).join("");
+    const accessible = label || `Rated ${value.toFixed(1)} out of 5`;
+    return `<span class="star-meter${small ? " star-meter--sm" : ""}" role="img" aria-label="${escapeHtml(accessible)}"><span class="star-meter-base" aria-hidden="true">${stars}</span><span class="star-meter-fill rating-w-${percent}" aria-hidden="true">${stars}</span></span>`;
+  }
+
   function pageUrl(role, file, params) {
     const folder = role === "vendor" ? "vendor/" : "customer/";
     const path = location.pathname.replace(/\\/g, "/");
@@ -408,7 +417,7 @@
     const orderId = notification.orderId;
     if (role === "customer") {
       if (!orderId) return pageUrl("customer", "history.html");
-      const trackTypes = ["order_accepted", "order_en_route", "order_arrived", "order_location"];
+      const trackTypes = ["order_accepted", "order_en_route", "order_arrived", "order_location", "order_otp_verified"];
       const file = trackTypes.includes(notification.type) ? "tracking.html" : "history.html";
       return pageUrl("customer", file, { order: orderId });
     }
@@ -667,6 +676,7 @@
     pageUrl,
     assetUrl,
     icon,
+    ratingMeter,
     escapeHtml,
     money,
     moneyShort,

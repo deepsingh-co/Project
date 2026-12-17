@@ -34,13 +34,17 @@
       if (lede) lede.textContent = "A verified vendor will arrive in your chosen window and pay you on the spot. We've alerted nearby vendors.";
     } else if (order.status === "accepted") {
       if (title) title.innerHTML = "A vendor is <em>on the job.</em>";
-      if (lede) lede.textContent = `${order.vendorBusinessName || order.vendorName || "Your vendor"} accepted your pickup. Follow their live location until they arrive.`;
+      if (lede) lede.textContent = `${order.vendorBusinessName || order.vendorName || "Your vendor"} accepted your pickup. Follow their live location until they arrive — your handover OTP is ready below.`;
     } else if (order.status === "en_route") {
       if (title) title.innerHTML = "Your vendor is <em>on the way.</em>";
-      if (lede) lede.textContent = `${order.vendorBusinessName || order.vendorName || "Your vendor"} is heading to your address. Watch the live route on the tracking page.`;
+      if (lede) lede.textContent = `${order.vendorBusinessName || order.vendorName || "Your vendor"} is heading to your address. Watch the live route on the tracking page, and keep your handover OTP ready below.`;
     } else if (order.status === "arrived") {
       if (title) title.innerHTML = "Your vendor has <em>arrived.</em>";
-      if (lede) lede.textContent = "Keep your scrap ready. The vendor will weigh it and settle the payout at your door.";
+      if (lede) {
+        lede.textContent = order.handoverVerified
+          ? "Your handover OTP is verified. The vendor will weigh your scrap and settle the payout at your door."
+          : "Keep your scrap ready and share the handover OTP below. The vendor will weigh it and settle the payout at your door.";
+      }
     } else if (order.status === "completed") {
       const paid = window.SU.money(order.finalAmount ?? order.amount);
       if (title) title.innerHTML = "Pickup complete. <em>You've been paid.</em>";
@@ -49,6 +53,95 @@
       if (title) title.innerHTML = "This pickup was <em>cancelled.</em>";
       if (lede) lede.textContent = "No vendor was assigned. You can book a new pickup any time.";
     }
+  }
+
+  function renderHandover(order) {
+    const wrap = document.getElementById("confirmHandover");
+    const body = document.getElementById("confirmHandoverBody");
+    const pill = document.getElementById("confirmHandoverPill");
+    const kicker = document.getElementById("confirmHandoverKicker");
+    const title = document.getElementById("confirmHandoverTitle");
+    if (!wrap || !body) return;
+    const SU = window.SU;
+    const display = order.vendorBusinessName || order.vendorName || "";
+    const hasVendor = Boolean(order.vendorId && display);
+    const cancelled = order.status === "cancelled";
+    wrap.hidden = false;
+
+    if (order.handoverVerified) {
+      wrap.dataset.state = "verified";
+      if (pill) pill.textContent = "Verified";
+      if (kicker) kicker.textContent = "Handover verified";
+      if (title) title.textContent = "Your partner & handover code";
+      body.innerHTML = `
+        <div class="confirm-handover-row">
+          <span class="confirm-handover-badge is-verified" aria-hidden="true">${SU.icon("check-circle")}</span>
+          <div>
+            <strong>Payment unlocked${hasVendor ? ` with ${SU.escapeHtml(display)}` : ""}</strong>
+            <p>Your handover OTP was verified at the door. ${order.status === "completed" ? "This pickup is complete — your receipt is saved in My orders." : "The payout settles at your door."}</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const otp = typeof order.handoverOtp === "string" ? order.handoverOtp : "";
+    const active = hasVendor && /^\d{6}$/.test(otp) && ["accepted", "en_route", "arrived"].includes(order.status);
+    if (active) {
+      wrap.dataset.state = "active";
+      if (pill) pill.textContent = "Ready";
+      if (kicker) kicker.textContent = "Handover OTP";
+      if (title) title.textContent = "Your partner & handover code";
+      const rating = Number(order.vendorRating || 0);
+      const count = Number(order.vendorRatingCount || 0);
+      const ratingText =
+        count > 0
+          ? `${SU.ratingMeter(rating, {
+              small: true,
+              label: `Rated ${rating.toFixed(1)} out of 5 from ${count} review${count === 1 ? "" : "s"}`,
+            })}<span>${rating.toFixed(1)} · ${count} review${count === 1 ? "" : "s"}</span>`
+          : `${SU.ratingMeter(0, { small: true, label: "No reviews yet" })}<span>New partner</span>`;
+      const phone = String(order.vendorPhone || "");
+      const contact = phone
+        ? `<a class="confirm-partner-call" href="tel:${SU.escapeHtml(phone.replace(/[^\d+]/g, ""))}">${SU.icon("phone")} ${SU.escapeHtml(phone)}</a>`
+        : "";
+      const digits = otp.split("");
+      const digitSpans = (list) => list.map((digit) => `<span class="confirm-otp-digit" aria-hidden="true">${digit}</span>`).join("");
+      body.innerHTML = `
+        <div class="confirm-partner">
+          <div class="confirm-partner-main">
+            <strong>${SU.escapeHtml(display)}</strong>
+            <span class="confirm-partner-rating">${ratingText}</span>
+          </div>
+          ${contact}
+        </div>
+        <div class="confirm-otp-wrap">
+          <span class="sr-only">Your handover OTP is ${digits.join(" ")}.</span>
+          <div class="confirm-otp-digits" aria-hidden="true">
+            <span class="confirm-otp-group">${digitSpans(digits.slice(0, 3))}</span>
+            <span class="confirm-otp-sep"></span>
+            <span class="confirm-otp-group">${digitSpans(digits.slice(3))}</span>
+          </div>
+          <p class="confirm-otp-hint">Share this code with your vendor only when your scrap is ready for handover — it unlocks their payment desk.</p>
+        </div>`;
+      return;
+    }
+
+    wrap.dataset.state = cancelled ? "cancelled" : "locked";
+    if (pill) pill.textContent = cancelled ? "Not needed" : "Locked";
+    if (kicker) kicker.textContent = "Handover OTP";
+    if (title) title.textContent = "Your partner & handover code";
+    body.innerHTML = `
+      <div class="confirm-handover-row">
+        <span class="confirm-handover-badge" aria-hidden="true">${SU.icon(cancelled ? "info" : "lock")}</span>
+        <div>
+          <strong>${cancelled ? "No handover code needed" : "Unlocks when a vendor accepts"}</strong>
+          <p>${
+            cancelled
+              ? "This pickup was cancelled before handover."
+              : "Your 6-digit handover OTP and your pickup partner's name, phone and rating appear here the moment a verified vendor accepts."
+          }</p>
+        </div>
+      </div>`;
   }
 
   function renderOrder(order) {
@@ -64,6 +157,7 @@
     if (amountNode) amountNode.textContent = Number(order.finalAmount ?? order.amount ?? 0).toFixed(2);
     renderBadge(order);
     renderCopy(order);
+    renderHandover(order);
 
     const trackLink = document.getElementById("trackOrderLink");
     if (trackLink) {

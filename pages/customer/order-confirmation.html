@@ -91,6 +91,21 @@
           <strong>₹<span id="scrapAmountDisplay">—</span></strong>
         </div>
         <p class="field-hint">Final amount is confirmed after the vendor weighs your scrap at pickup.</p>
+
+        <div class="confirm-handover" id="confirmHandover" data-state="locked" hidden>
+          <div class="confirm-handover-head">
+            <span class="confirm-handover-icon" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-key" /></svg>
+            </span>
+            <div>
+              <span class="confirm-handover-label" id="confirmHandoverKicker">Handover OTP</span>
+              <strong id="confirmHandoverTitle">Your partner &amp; handover code</strong>
+            </div>
+            <span class="confirm-handover-pill" id="confirmHandoverPill">Locked</span>
+          </div>
+          <div class="confirm-handover-body" id="confirmHandoverBody"></div>
+        </div>
+
         <p id="confirmStatus" class="status-line" role="status" aria-live="polite"></p>
 
         <div class="confirm-actions">
@@ -130,8 +145,8 @@
             <li>
               <span class="mini-timeline-dot" aria-hidden="true"></span>
               <div>
-                <strong>Weigh, confirm, pay</strong>
-                <p>The final amount is settled before they leave.</p>
+                <strong>Verify OTP, weigh, get paid</strong>
+                <p>Share your handover OTP at the door. The final amount is settled before they leave.</p>
               </div>
             </li>
           </ol>

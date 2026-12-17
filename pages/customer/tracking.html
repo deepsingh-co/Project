@@ -59,8 +59,8 @@
         </span>
         <h1>Follow the pickup, <em>live.</em></h1>
         <p class="lede">
-          Once a vendor accepts your pickup, their live location appears here
-          and updates automatically until they arrive at your door.
+          Once a vendor accepts your pickup, follow their live location, check
+          who's coming, and share your handover OTP only when your scrap is ready.
         </p>
       </div>
       <div class="page-head__aside">
@@ -76,21 +76,79 @@
     </div>
 
     <div class="tracking-grid">
-      <section class="map-panel panel" data-reveal>
-        <div class="map-head">
-          <div>
-            <h2 class="section-title">On the map</h2>
-            <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite">Loading map…</p>
+      <div class="tracking-primary">
+        <section class="map-panel panel" data-reveal>
+          <div class="map-head">
+            <div>
+              <h2 class="section-title">On the map</h2>
+              <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite">Loading map…</p>
+            </div>
+            <span class="badge badge--accepted" id="trackingStateBadge">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="trackingStateLabel">Live</span>
+            </span>
           </div>
-          <span class="badge badge--accepted" id="trackingStateBadge">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span id="trackingStateLabel">Live</span>
-          </span>
-        </div>
-        <div class="map-frame">
-          <div id="map"></div>
-        </div>
-      </section>
+          <div class="map-frame">
+            <div id="map"></div>
+          </div>
+        </section>
+
+        <section class="handover-panel panel" id="handoverPanel" aria-labelledby="handoverTitle" data-reveal>
+          <div class="handover-head">
+            <div>
+              <span class="eyebrow">
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-key" /></svg>
+                Secure handover
+              </span>
+              <h2 class="section-title" id="handoverTitle">Your OTP &amp; pickup partner</h2>
+              <p class="section-sub">Share the 6-digit code with your vendor only when your scrap is ready for handover.</p>
+            </div>
+            <span class="icon-tile icon-tile--gold" aria-hidden="true">
+              <svg class="icon"><use href="../../assets/images/icons.svg#i-shield" /></svg>
+            </span>
+          </div>
+
+          <div class="handover-grid">
+            <div class="trust-card" id="trustCard" data-state="locked">
+              <span class="handover-label">Pickup partner</span>
+              <div class="trust-body" id="trustBody">
+                <div class="trust-locked">
+                  <span class="trust-lock-icon" aria-hidden="true">
+                    <svg class="icon"><use href="../../assets/images/icons.svg#i-user" /></svg>
+                  </span>
+                  <div>
+                    <strong>Waiting for a vendor</strong>
+                    <p>Their name, phone number and rating appear here as soon as someone accepts.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="otp-card" id="otpCard" data-state="locked">
+              <div class="otp-card-head">
+                <span class="handover-label">Handover OTP</span>
+                <span class="otp-state-pill" id="otpStatePill">Locked</span>
+              </div>
+              <div class="otp-body" id="otpBody">
+                <div class="otp-locked">
+                  <span class="otp-lock-icon" aria-hidden="true">
+                    <svg class="icon"><use href="../../assets/images/icons.svg#i-lock" /></svg>
+                  </span>
+                  <div>
+                    <strong>OTP locked</strong>
+                    <p>A 6-digit code is generated the moment a verified vendor accepts your pickup.</p>
+                  </div>
+                </div>
+              </div>
+              <p class="otp-hint" id="otpHint">You'll be notified the instant your code is ready.</p>
+              <button class="btn btn--outline otp-copy" id="otpCopyBtn" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-copy" /></svg>
+                <span id="otpCopyLabel">Copy code</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <aside class="tracking-aside">
         <div class="panel" data-reveal>
@@ -148,7 +206,7 @@
             </li>
             <li data-step="completed">
               <span class="track-dot" aria-hidden="true"></span>
-              <div><strong>Weigh &amp; pay</strong><p>Final amount settles at the door.</p></div>
+              <div><strong>Weigh &amp; pay</strong><p>Share your OTP at handover, then the payout settles at your door.</p></div>
             </li>
           </ol>
           <a class="btn btn--outline btn--block mt-3" href="order-confirmation.html" id="trackBackLink">

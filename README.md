@@ -25,7 +25,9 @@ The app also ships with a built-in **Scrap Assistant** chatbot on every page: it
 
 The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bundler. The backend is a **zero-dependency Node.js 22 server** using the built-in `node:sqlite` database, a small custom router, server-sent events for live updates, and `fetch` for the Razorpay REST API.
 
-> **Payment model (confirmed):** Scrap Uncle is a *selling* marketplace — the **vendor pays the customer** for the scrap at pickup. The payment desk is vendor-authenticated, only unlocks once the vendor has arrived, and records a receipt on both sides.
+> **Payment model (confirmed):** Scrap Uncle is a *selling* marketplace — the **vendor pays the customer** for the scrap at pickup. The payment desk is vendor-authenticated and only unlocks once the vendor has arrived **and verified the customer's 6-digit handover OTP**, and records a receipt on both sides.
+>
+> **Trust & handover:** as soon as a vendor accepts, the customer sees the vendor's name, phone number, star rating, and a private handover OTP. After a completed pickup the customer can rate the vendor 1–5 stars with an optional comment, and vendor ratings update across the app.
 
 ---
 
@@ -46,17 +48,19 @@ The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bun
 
 - **Live order total** with a flat ₹10 service charge, calculated again on the server.
 - **Pickup scheduling** — date, one of five time slots, address, an optional note, and optional geolocation. The server rejects past dates, unknown slots, short addresses, and invalid items.
-- **Order confirmation** with the server order ID, formatted date, slot, address, payout amount, and live status badge via SSE.
+- **Order confirmation** with the server order ID, formatted date, slot, address, payout amount, the handover status (vendor partner, rating, and OTP once accepted), and a live status badge via SSE.
 - **Live vendor tracking** using Leaflet + OpenStreetMap. The vendor streams coordinates to the server while the order is active; the customer's map updates over SSE until pickup, and shows "arrived" and "completed" states without a refresh.
-- **History tab** — active and past orders, lifetime stats, cancel-before-acceptance, and a receipt for every completed pickup.
+- **Handover OTP & vendor trust** — after acceptance the tracking page shows the vendor's business/owner name, a tap-to-call phone link, and a star rating (with a "New vendor" fallback), plus the customer's 6-digit handover OTP in a grouped, copyable card. The card switches to a verified state over SSE the moment the vendor checks the code.
+- **History tab** — active and past orders, lifetime stats, cancel-before-acceptance, and a receipt for every completed pickup. Completed pickups show the vendor's rating and a one-time review form (1–5 stars + optional comment); submitted reviews render in place.
 
 ### Vendor
 - **Dashboard** with New / Active / History boards that refresh over SSE. New orders appear instantly, before acceptance the customer's first name and masked area are shown (never the exact address or phone).
 - **Accept / reject** — accepting assigns the order, notifies the customer, and starts live location sharing. Rejected orders leave that vendor's board but remain available to others.
-- **Status flow** — `accepted → en_route → arrived → completed` with server-side transition checks.
+- **Status flow** — `accepted → en_route → arrived → (OTP verified) → completed` with server-side transition checks. Accepting generates the customer's handover OTP and notifies them.
+- **Handover OTP verification** — on the `arrived` card the vendor enters the customer's 6-digit code before payment unlocks. Wrong codes show attempts remaining; 5 wrong tries lock verification for 5 minutes, and the endpoint is rate-limited per vendor. Verified state appears as a green badge and `Collect payment` becomes active.
 - **Live location map** using browser geolocation; positions are posted while the vendor has an active order and are broadcast only to that order's customer.
-- **Editable profile** — business name, phone, service area, availability, and yard address. Changes are reflected on the customer's receipt immediately.
-- **Payment desk** with Razorpay checkout, a cash-at-pickup fallback, and a clearly labelled demo mode when keys are not configured.
+- **Editable profile** — business name, phone, service area, availability, and yard address. Changes are reflected on the customer's receipt immediately. The profile and header chip show the vendor's own star rating and review count.
+- **Payment desk** with Razorpay checkout, a cash-at-pickup fallback, and a clearly labelled demo mode when keys are not configured. It stays locked, with a link back to the dashboard, until the handover OTP is verified. Completed history cards show any review the customer left.
 
 ### General
 - **Scrap Assistant chatbot** floating on all 13 pages — animated launcher with a first-visit teaser, typing indicator, quick-reply chips, and rich cards for rates, pickup estimates, orders, and the vendor board. It remembers the conversation per signed-in account in `sessionStorage`, has a one-tap **New chat**, closes with `Escape`, and respects reduced-motion preferences.
@@ -203,7 +207,7 @@ With `SEED_DEMO=1` and `NODE_ENV` not set to `production`:
 | Customer | `customer@scrapuncle.in` | `Scrap@1234` |
 | Vendor | `vendor@scrapuncle.in` | `Scrap@1234` |
 
-The sign-in pages read `/api/config` and show these credentials only when demo accounts are enabled.
+The sign-in pages read `/api/config` and show these credentials only when demo accounts are enabled. The demo vendor starts with a seeded **4.8★ rating from 42 reviews** so the trust card and rating UI have realistic data; newly signed-up vendors show as "New vendor" until their first review.
 
 ### 4. Run the tests
 
@@ -211,7 +215,7 @@ The sign-in pages read `/api/config` and show these credentials only when demo a
 npm test
 ```
 
-The suite boots the real server twice on free ports with temporary data directories: once in demo mode and once with fake Razorpay keys. It covers health/config, static serving, path-traversal blocking, CSP and security headers, signup/login/logout, CSRF and role guards, profile editing, the full order lifecycle, vendor visibility rules, live location events, notifications, demo/cash payments, the chat assistant (validation, intents, estimate parsing, order/vendor context and isolation, rate limits), and Razorpay signature + webhook verification (including mismatched orders, wrong amounts, duplicates, and payment failures).
+The suite boots the real server twice on free ports with temporary data directories: once in demo mode and once with fake Razorpay keys. Its 9 test groups cover health/config, static serving, path-traversal blocking, CSP and security headers, signup/login/logout, CSRF and role guards, profile editing, the full order lifecycle, vendor visibility rules, live location events, notifications, handover OTP (customer-only visibility, wrong-code lockout, rate limiting, payment gating before verification, verified states), vendor reviews (one per completed order, validation, rating aggregation), demo/cash payments, the chat assistant (validation, intents, estimate parsing, order/vendor context and isolation, OTP-aware replies, rate limits), and Razorpay signature + webhook verification (including mismatched orders, wrong amounts, duplicates, payment failures, and the webhook OTP-completion guard).
 
 ---
 
@@ -239,14 +243,21 @@ index.html  (marketing landing page)
 ### Order lifecycle
 
 ```text
-new ──accept──▶ accepted ──▶ en_route ──▶ arrived ──payment──▶ completed
+new ──accept──▶ accepted ──▶ en_route ──▶ arrived ──verify OTP──▶ (verified) ──payment──▶ completed
  │                 │                          │
  └──cancel──▶ cancelled   (customer, before acceptance)
                    ▲
                    └──reject── (vendor, before assignment)
 ```
 
-Every transition is validated on the server, written to SQLite, and broadcast over SSE to the customer and the assigned vendor. The customer's history and the vendor's history both show the final state and payment receipt.
+Every transition is validated on the server, written to SQLite, and broadcast over SSE to the customer and the assigned vendor. Accepting generates the 6-digit handover OTP and notifies the customer. Verification is only accepted while the order is `arrived`, and every payment path (Razorpay order, demo, cash, signature verification, and the webhook completion guard) refuses to proceed until `handoverVerified` is true. The customer's history and the vendor's history both show the final state and payment receipt.
+
+### Handover OTP & reviews
+
+- **OTP** — 6 digits from `crypto.randomInt`, compared in constant time. The customer sees it only on their own active orders; the vendor response and the API never expose the code. Five wrong attempts lock verification for 5 minutes (`429` with `Retry-After`), and the verify endpoint is limited to 15 attempts/min per vendor.
+- **Payments** — all payment endpoints return `409` with *"Verify the customer's handover OTP before collecting payment."* until verification, and the payment desk renders a locked notice linking back to the dashboard.
+- **Reviews** — one review per completed order: integer rating 1–5 plus an optional comment up to 400 characters (trimmed/filtered server-side). Vendor averages and counts are updated incrementally and appear on the tracking trust card, receipts/history, the vendor dashboard, and the vendor profile. Customer review submissions are limited to 10/min.
+- **Notifications** — verifying an OTP sends `order_otp_verified` to the customer; a new review sends `review_received` to the vendor.
 
 ### Live location
 
@@ -278,8 +289,10 @@ All routes are JSON, same-origin, and rate-limited. State-changing requests requ
 | `POST` | `/api/orders/:id/accept` | vendor | Accept an unassigned order |
 | `POST` | `/api/orders/:id/reject` | vendor | Decline (removed from that board) |
 | `POST` | `/api/orders/:id/status` | assigned vendor | `en_route` / `arrived` |
+| `POST` | `/api/orders/:id/verify-otp` | assigned vendor | Verify the customer's handover OTP (arrived orders only) |
+| `POST` | `/api/orders/:id/review` | customer | Rate a completed pickup (1–5 + optional comment) |
 | `POST` | `/api/vendor/location` | vendor | Push current coordinates |
-| `POST` | `/api/orders/:id/payment/order` | assigned vendor | Create Razorpay order (or demo intent) |
+| `POST` | `/api/orders/:id/payment/order` | assigned vendor | Create Razorpay order (or demo intent), requires verified handover |
 | `POST` | `/api/orders/:id/payment/verify` | assigned vendor | Verify checkout signature |
 | `POST` | `/api/orders/:id/payment/demo` | assigned vendor | Record demo payment (keys absent) |
 | `POST` | `/api/orders/:id/payment/cash` | assigned vendor | Record cash settlement |
@@ -297,10 +310,10 @@ All routes are JSON, same-origin, and rate-limited. State-changing requests requ
 - **Passwords** — scrypt with per-user salts; login compares against a dummy hash when the email is unknown so timing does not reveal account existence.
 - **Sessions** — random 32-byte tokens, stored hashed in SQLite, sent in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` when `COOKIE_SECURE=1`). Logout revokes the row.
 - **CSRF** — state-changing API requests are rejected when `Origin`/`Referer` is present and cross-origin.
-- **Rate limits** — per IP: 300 API req/min, 8 signups/10 min, 25 logins/5 min, 5 contact messages/10 min; per account: 8 failed logins/15 min, 10 orders/min, 60 order actions/min, 120 location updates/min, 20 payment attempts/min, 30 chat messages/min (guests are limited per IP instead).
+- **Rate limits** — per IP: 300 API req/min, 8 signups/10 min, 25 logins/5 min, 5 contact messages/10 min; per account: 8 failed logins/15 min, 10 orders/min, 60 order actions/min, 15 OTP verifications/min per vendor, 10 reviews/min per customer, 120 location updates/min, 20 payment attempts/min, 30 chat messages/min (guests are limited per IP instead).
 - **Headers** — strict CSP with no inline scripts (`'self'` plus Razorpay/Leaflet/GSAP CDNs only), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and a restrictive `Permissions-Policy`.
 - **Input validation** — bounded JSON bodies (64 KB), strict content types, length/format checks on every field, and server-side recomputation of order amounts.
-- **Data exposure** — unassigned vendors see only the customer's first name and a masked area; exact address, phone, and coordinates are revealed after acceptance. Vendor history omits customer phone numbers. Password hashes never leave the server.
+- **Data exposure** — unassigned vendors see only the customer's first name and a masked area; exact address, phone, and coordinates are revealed after acceptance. Vendor history omits customer phone numbers. The handover OTP is returned only to the owning customer while unverified and active — never to vendors, and it is `null` after verification. Password hashes never leave the server.
 - **Static serving** — only `/index.html`, `/robots.txt`, `/assets/*`, and `/pages/*`; dotfiles, `server/`, `data/`, and encoded traversal paths return 404.
 - **Payments** — Razorpay signatures verified with HMAC-SHA256; verification and webhooks require the matching Razorpay order ID, exact amount, and `captured` status.
 
@@ -311,10 +324,11 @@ All routes are JSON, same-origin, and rate-limited. State-changing requests requ
 Scrap Uncle follows the product copy used throughout the UI: **the vendor pays the customer for the scrap at pickup**.
 
 1. The vendor marks the order `arrived`.
-2. The vendor opens the payment desk (`pages/vendor/payment.html?order=…`).
-3. With Razorpay configured, the server creates an order for the exact amount and the vendor completes checkout; the signature is verified server-side and a webhook is the source of truth.
-4. Without keys, the desk offers a labelled **demo** payment (or cash), and records `paid-demo` / `paid-cash`.
-5. The order becomes `completed`; both histories and the customer receipt update over SSE.
+2. The vendor asks the customer for the 6-digit handover OTP shown on their tracking page and verifies it on the dashboard (`POST /api/orders/:id/verify-otp`). Payment stays locked until this succeeds.
+3. The vendor opens the unlocked payment desk (`pages/vendor/payment.html?order=…`).
+4. With Razorpay configured, the server creates an order for the exact amount and the vendor completes checkout; the signature is verified server-side and a webhook is the source of truth. The webhook completion path re-checks the verified handover state.
+5. Without keys, the desk offers a labelled **demo** payment (or cash), and records `paid-demo` / `paid-cash`.
+6. The order becomes `completed`; both histories and the customer receipt update over SSE, and the customer can leave a star review for the vendor.
 
 ### Razorpay setup
 
@@ -338,7 +352,7 @@ Every page loads the floating assistant from `assets/js/chat.js` + `assets/css/c
 | "I have 5 kg of scrap" | Asks which material and suggests chip options |
 | "Book a pickup" / "How do I get paid?" | Role-aware guidance: guests get sign-in links, customers get the booking flow, vendors get board/payout guidance |
 | "What time slots are available?" / "Do you serve Noida?" / "How does it work?" | Pickup slots, service-area and fee explanation |
-| "Track my pickup" / "status SU-…" | Signed-in customers see a live order card for their own latest/mentioned order; vendors can look up unassigned requests (first name + area only) or orders assigned to them |
+| "Track my pickup" / "status SU-…" | Signed-in customers see a live order card for their own latest/mentioned order (including the handover OTP prompt once accepted); vendors can look up unassigned requests (first name + area only) or orders assigned to them, with an OTP-verification prompt for arrived pickups and a payment-desk link once verified |
 | "cancel my pickup" / "Show my board" | Cancellation guidance and vendor board stats with active orders |
 | Greetings, thanks, goodbyes, anything else | Friendly small talk and a helpful fallback menu |
 

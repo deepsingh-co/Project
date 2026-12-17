@@ -51,13 +51,18 @@
         <h1>Your pickup <em>board.</em></h1>
         <p class="lede">
           Review incoming requests, accept the ones that fit your route, share
-          your live location until pickup, and keep every payout transparent.
+          your live location until pickup, verify the customer's handover OTP,
+          and keep every payout transparent.
         </p>
       </div>
       <div class="page-head__aside">
         <span class="chip chip--green">
           <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-shield" /></svg>
           Verified vendor
+        </span>
+        <span class="chip" id="vendorRatingChip">
+          <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-star" /></svg>
+          <span id="vendorRatingChipText">New vendor</span>
         </span>
         <span class="chip">
           <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-clock" /></svg>
@@ -129,7 +134,7 @@
       <div class="section-bar section-bar--sub">
         <div>
           <h2 class="section-title" id="active-title">In progress</h2>
-          <p class="section-sub">Accepted pickups — start navigation, mark arrival, then collect payment.</p>
+          <p class="section-sub">Accepted pickups — start navigation, mark arrival, verify the customer's handover OTP, then collect payment.</p>
         </div>
         <span class="badge badge--accepted" id="activeCountBadge">0 active</span>
       </div>
@@ -182,6 +187,11 @@
               <p id="profileSummary">—</p>
             </div>
             <span class="badge badge--accepted">Verified</span>
+          </div>
+          <div class="vendor-rating" aria-label="Your customer rating">
+            <span class="vendor-rating-stars" id="profileStars"></span>
+            <strong id="profileRatingValue">New</strong>
+            <span id="profileRatingCount">No reviews yet</span>
           </div>
           <dl class="summary-list">
             <div class="summary-row">

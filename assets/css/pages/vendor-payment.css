@@ -138,9 +138,15 @@
   display: none;
 }
 
+.pay-notice strong {
+  font-weight: 700;
+}
+
 .pay-notice a {
   color: inherit;
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 #payFlow[hidden],
