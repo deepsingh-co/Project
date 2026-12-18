@@ -50,6 +50,7 @@ The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bun
 - **Pickup scheduling** — date, one of five time slots, address, an optional note, and optional geolocation. The server rejects past dates, unknown slots, short addresses, and invalid items.
 - **Order confirmation** with the server order ID, formatted date, slot, address, payout amount, the handover status (vendor partner, rating, and OTP once accepted), and a live status badge via SSE.
 - **Live vendor tracking** using Leaflet + OpenStreetMap. The vendor streams coordinates to the server while the order is active; the customer's map updates over SSE until pickup, and shows "arrived" and "completed" states without a refresh.
+- **Live map on My Orders** — every active pickup (accepted, on the way, or arrived) carries an embedded live map on the customer dashboard: the vendor's marker moves toward the pickup point over SSE, with the route line, distance to the customer, ETA, last-updated time, and contextual guidance (including the handover OTP reminder on arrival). The panel disappears once the pickup completes.
 - **Handover OTP & vendor trust** — after acceptance the tracking page shows the vendor's business/owner name, a tap-to-call phone link, and a star rating (with a "New vendor" fallback), plus the customer's 6-digit handover OTP in a grouped, copyable card. The card switches to a verified state over SSE the moment the vendor checks the code.
 - **History tab** — active and past orders, lifetime stats, cancel-before-acceptance, and a receipt for every completed pickup. Completed pickups show the vendor's rating and a one-time review form (1–5 stars + optional comment); submitted reviews render in place.
 
@@ -58,7 +59,7 @@ The frontend is plain **HTML, CSS, and JavaScript** — no frameworks and no bun
 - **Accept / reject** — accepting assigns the order, notifies the customer, and starts live location sharing. Rejected orders leave that vendor's board but remain available to others.
 - **Status flow** — `accepted → en_route → arrived → (OTP verified) → completed` with server-side transition checks. Accepting generates the customer's handover OTP and notifies them.
 - **Handover OTP verification** — on the `arrived` card the vendor enters the customer's 6-digit code before payment unlocks. Wrong codes show attempts remaining; 5 wrong tries lock verification for 5 minutes, and the endpoint is rate-limited per vendor. Verified state appears as a green badge and `Collect payment` becomes active.
-- **Live location map** using browser geolocation; positions are posted while the vendor has an active order and are broadcast only to that order's customer.
+- **Live location map & navigation** using browser geolocation; positions are posted while the vendor has an active order and are broadcast only to that order's customer. The Live tracking section adds a navigation HUD (next destination, live distance, ETA, sharing state), draws the route to the pickup on the map, and hands off to Google Maps turn-by-turn directions — the same **Navigate** action sits on every active order card.
 - **Editable profile** — business name, phone, service area, availability, and yard address. Changes are reflected on the customer's receipt immediately. The profile and header chip show the vendor's own star rating and review count.
 - **Payment desk** with Razorpay checkout, a cash-at-pickup fallback, and a clearly labelled demo mode when keys are not configured. It stays locked, with a link back to the dashboard, until the handover OTP is verified. Completed history cards show any review the customer left.
 
@@ -264,7 +265,10 @@ Every transition is validated on the server, written to SQLite, and broadcast ov
 1. The vendor accepts an order and the dashboard starts a `watchPosition` loop.
 2. Each fix is `POST`ed to `/api/vendor/location` (rate-limited to 120/min).
 3. The server stores the latest coordinates on the order and emits `order:location` only to that order's customer.
-4. Tracking maps the vendor marker and stops showing location after pickup.
+4. Both dashboards update live from the same stream:
+   - **Vendor dashboard** — the Live tracking section shows the next destination, distance and ETA from the vendor's position to the pickup point, sharing status, the fitted route line on the map, and an **Open navigation** button; each active order card shows a route strip with its own **Navigate** link. Both open Google Maps turn-by-turn directions in a new tab, passing the vendor's coordinates as the origin when known.
+   - **Customer dashboard (`history.html`)** — active order cards embed a live Leaflet map with the vendor marker, pickup marker and dashed route line, plus distance to the customer, ETA, last-updated time, and status copy. Moving the vendor marker does not reload the page (`order:location` SSE patches the marker and metrics in place); status changes still re-render from `order:update`.
+5. Estimates are a transparent client-side approximation (great-circle distance × 1.32 road factor, urban speed tiers of 18–26 km/h) via the shared `SU.routeEstimate`/`SU.navigationUrl` helpers — no directions API key is needed. Tracking maps the vendor marker and stops showing location after pickup.
 
 ---
 

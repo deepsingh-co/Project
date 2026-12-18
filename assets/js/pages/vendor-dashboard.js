@@ -19,6 +19,8 @@
   let mapReady = false;
   let vendorMarker = null;
   let pickupLayer = null;
+  let routeLine = null;
+  let navTargetId = "";
   const geoState = {
     watchId: null,
     denied: false,
@@ -42,6 +44,28 @@
     if (!status || status === "unpaid") return "";
     const meta = window.SU.paymentMeta(status);
     return `<span class="pay-state ${meta.className}">${window.SU.escapeHtml(meta.label)}</span>`;
+  }
+
+  function latestVendorPos(order) {
+    return geoState.lastPos || window.SU.vendorCoords(order) || null;
+  }
+
+  function navStatsFor(order) {
+    if (order.status === "arrived") return "At pickup address";
+    const dest = window.SU.pickupCoords(order);
+    if (!dest) return "Pickup location unavailable";
+    const from = latestVendorPos(order);
+    if (!from) return order.status === "accepted" ? "Route starts when you go live" : "Locating you…";
+    const estimate = window.SU.routeEstimate(from, dest);
+    return estimate ? `${estimate.distanceLabel} · ${estimate.etaLabel}` : "Locating you…";
+  }
+
+  function navHrefFor(order) {
+    const dest = window.SU.pickupCoords(order);
+    return window.SU.navigationUrl(
+      { lat: dest?.lat, lng: dest?.lng, address: order.address || "" },
+      { origin: latestVendorPos(order) }
+    );
   }
 
   function orderCard(order, mode) {
@@ -135,6 +159,25 @@
       }
     }
 
+    let navStrip = "";
+    if (mode === "active" && ["accepted", "en_route", "arrived"].includes(order.status)) {
+      const navHref = navHrefFor(order);
+      const navKicker =
+        order.status === "arrived" ? "At pickup" : order.status === "en_route" ? "On the way" : "Live route";
+      navStrip = `
+        <div class="nav-strip" data-nav-strip="${window.SU.escapeHtml(order.id)}">
+          <div class="nav-strip-copy">
+            <span class="nav-strip-kicker"><span class="live-dot" aria-hidden="true"></span>${navKicker}</span>
+            <strong data-nav-stats>${window.SU.escapeHtml(navStatsFor(order))}</strong>
+          </div>
+          ${
+            navHref
+              ? `<a class="nav-strip-go" data-nav-link href="${window.SU.escapeHtml(navHref)}" target="_blank" rel="noopener noreferrer">${ICON("navigation")} Navigate</a>`
+              : ""
+          }
+        </div>`;
+    }
+
     let reviewHtml = "";
     if (mode === "history" && order.review) {
       const review = order.review;
@@ -194,6 +237,7 @@
               : ""
           }
         </dl>
+        ${navStrip}
         ${handover}
         ${reviewHtml}
         <div class="order-card-foot">
@@ -252,6 +296,7 @@
     if (activeCountBadge) activeCountBadge.textContent = `${state.activeOrders.length} active`;
 
     renderMapPickups();
+    refreshNavigation();
   }
 
   /* ------------------------------------------------------------------ */
@@ -445,7 +490,10 @@
     });
     if (sectionId === "tracking") {
       initVendorMap();
-      window.setTimeout(() => vendorMap?.invalidateSize(), 120);
+      window.setTimeout(() => {
+        vendorMap?.invalidateSize();
+        refreshNavigation({ fit: true });
+      }, 140);
     }
     if (updateHash) {
       try {
@@ -657,6 +705,7 @@
       return;
     }
     setMapStatus("Waiting for location permission to start sharing your live location…");
+    refreshNavigation();
   }
 
   function handleGeoError(error) {
@@ -671,6 +720,7 @@
         geoState.watchId = null;
       }
       refreshMapStatus("Location permission was blocked. Allow location access to share your route with customers.", "error");
+      refreshNavigation();
       return;
     }
     setMapStatus("Live location is temporarily unavailable. We'll retry automatically.", "");
@@ -681,6 +731,7 @@
     const lng = Number(position.coords.longitude.toFixed(6));
     geoState.lastPos = { lat, lng };
     updateMapVendorMarker();
+    refreshNavigation();
 
     if (!state.activeOrders.length) {
       refreshMapStatus();
@@ -759,9 +810,17 @@
       .addTo(vendorMap)
       .bindPopup(geoState.lastPos ? "Your live location" : "Vendor base — set when location sharing starts");
     pickupLayer = L.layerGroup().addTo(vendorMap);
+    routeLine = L.polyline([], {
+      color: "#1fc45f",
+      weight: 5,
+      opacity: 0.9,
+      dashArray: "10 10",
+      lineCap: "round",
+    }).addTo(vendorMap);
 
     renderMapPickups();
     refreshMapStatus();
+    refreshNavigation({ fit: true });
     window.setTimeout(() => vendorMap?.invalidateSize(), 120);
   }
 
@@ -802,6 +861,121 @@
       const vendorBounds = L.latLngBounds(bounds).pad(0.25);
       vendorMap.fitBounds(vendorBounds, { maxZoom: 14 });
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Live route navigation                                               */
+  /* ------------------------------------------------------------------ */
+
+  function pickNavigationTarget() {
+    if (!state.activeOrders.length) return null;
+    const priority = { en_route: 0, accepted: 1, arrived: 2 };
+    const from = geoState.lastPos;
+    return [...state.activeOrders]
+      .map((order) => {
+        const dest = window.SU.pickupCoords(order);
+        const km = from && dest ? window.SU.geoDistanceKm(from, dest) : null;
+        return {
+          order,
+          rank: priority[order.status] ?? 3,
+          km: km === null ? Number.POSITIVE_INFINITY : km,
+        };
+      })
+      .sort((a, b) => a.rank - b.rank || a.km - b.km)[0].order;
+  }
+
+  function updateNavStrips() {
+    document.querySelectorAll("[data-nav-strip]").forEach((node) => {
+      const order = state.activeOrders.find((item) => item.id === node.dataset.navStrip);
+      if (!order) return;
+      const stats = node.querySelector("[data-nav-stats]");
+      if (stats) stats.textContent = navStatsFor(order);
+      const link = node.querySelector("[data-nav-link]");
+      if (link) {
+        const href = navHrefFor(order);
+        if (href) link.href = href;
+        else link.hidden = true;
+      }
+    });
+  }
+
+  function refreshNavigation({ fit = false } = {}) {
+    const target = pickNavigationTarget();
+    const targetId = target?.id || "";
+    const targetChanged = targetId !== navTargetId;
+    navTargetId = targetId;
+
+    const title = document.getElementById("navDestination");
+    const sub = document.getElementById("navDestinationSub");
+    const distance = document.getElementById("navDistance");
+    const eta = document.getElementById("navEta");
+    const sharing = document.getElementById("navSharing");
+    const openLink = document.getElementById("navOpenLink");
+
+    const from = target ? latestVendorPos(target) : geoState.lastPos || null;
+    const dest = target ? window.SU.pickupCoords(target) : null;
+    const estimate = from && dest ? window.SU.routeEstimate(from, dest) : null;
+    const arrived = target?.status === "arrived";
+
+    if (target) {
+      const customer = target.customerName || "Customer";
+      if (title) title.textContent = arrived ? `At ${customer}'s pickup address` : `Navigate to ${customer}`;
+      if (sub) {
+        sub.textContent = `${target.address || "Address shared after accepting"} · ${
+          target.pickupSlot || "Slot not set"
+        }`;
+      }
+      if (distance) distance.textContent = arrived ? "At pickup" : estimate ? estimate.distanceLabel : "—";
+      if (eta) eta.textContent = arrived ? "Here now" : estimate ? estimate.etaLabel : "—";
+      if (openLink) {
+        const href = navHrefFor(target);
+        openLink.hidden = !href;
+        if (href) openLink.href = href;
+      }
+    } else {
+      if (title) title.textContent = "No active pickup to navigate to";
+      if (sub) {
+        sub.textContent =
+          "Accept a pickup and start navigation — your live route to the customer's address appears here.";
+      }
+      if (distance) distance.textContent = "—";
+      if (eta) eta.textContent = "—";
+      if (openLink) openLink.hidden = true;
+    }
+
+    if (sharing) {
+      if (!state.activeOrders.length) {
+        sharing.textContent = "Idle";
+        sharing.dataset.state = "";
+      } else if (geoState.denied) {
+        sharing.textContent = "Blocked";
+        sharing.dataset.state = "error";
+      } else if (geoState.lastPos) {
+        sharing.textContent = "Live";
+        sharing.dataset.state = "live";
+      } else {
+        sharing.textContent = "Locating…";
+        sharing.dataset.state = "";
+      }
+    }
+
+    if (routeLine) {
+      if (target && dest && from) routeLine.setLatLngs([[from.lat, from.lng], [dest.lat, dest.lng]]);
+      else routeLine.setLatLngs([]);
+    }
+
+    if (vendorMap && target && dest) {
+      const points = from ? [[from.lat, from.lng], [dest.lat, dest.lng]] : [[dest.lat, dest.lng]];
+      const bounds = L.latLngBounds(points).pad(0.35);
+      if (fit || targetChanged || !vendorMap.getBounds().contains(bounds)) {
+        vendorMap.fitBounds(bounds, {
+          maxZoom: 16,
+          animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        });
+      }
+    }
+
+    updateNavStrips();
   }
 
   /* ------------------------------------------------------------------ */

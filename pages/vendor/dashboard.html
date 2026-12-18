@@ -164,6 +164,39 @@
           Live
         </span>
       </div>
+
+      <div class="nav-hud" id="navHud" aria-live="polite">
+        <div class="nav-hud-main">
+          <span class="nav-hud-kicker">
+            <span class="live-dot" aria-hidden="true"></span>
+            Live navigation
+          </span>
+          <h3 id="navDestination">No active pickup to navigate to</h3>
+          <p id="navDestinationSub">Accept a pickup and start navigation — your live route to the customer's address appears here.</p>
+        </div>
+        <dl class="nav-hud-stats">
+          <div>
+            <dt>Distance</dt>
+            <dd id="navDistance">—</dd>
+          </div>
+          <div>
+            <dt>ETA</dt>
+            <dd id="navEta">—</dd>
+          </div>
+          <div>
+            <dt>Sharing</dt>
+            <dd id="navSharing">Idle</dd>
+          </div>
+        </dl>
+        <div class="nav-hud-actions">
+          <a class="btn nav-hud-go" id="navOpenLink" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-navigation" /></svg>
+            Open navigation
+            <svg class="icon" aria-hidden="true"><use href="../../assets/images/icons.svg#i-external" /></svg>
+          </a>
+        </div>
+      </div>
+
       <div class="map-frame">
         <div id="map"></div>
       </div>

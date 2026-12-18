@@ -11,9 +11,89 @@
   };
 
   const ICON = (name) => window.SU.icon(name);
+  const liveMaps = new Map();
 
   function isHistory(order) {
     return ["completed", "cancelled"].includes(order.status);
+  }
+
+  function liveStats(order) {
+    const pickup = window.SU.pickupCoords(order);
+    const vendorPos = window.SU.vendorCoords(order);
+    const estimate = pickup && vendorPos ? window.SU.routeEstimate(vendorPos, pickup) : null;
+    let updated = order.locationUpdatedAt
+      ? `Updated ${window.SU.formatDateTime(order.locationUpdatedAt)}`
+      : "Waiting for location";
+    let distance = "—";
+    let eta = "—";
+    let caption = "";
+
+    if (order.status === "arrived") {
+      distance = "At your door";
+      eta = "Here now";
+      caption = order.handoverVerified
+        ? "Handover OTP verified — the vendor is settling your payout at the door."
+        : "Your vendor has arrived. Share your handover OTP only when your scrap is ready.";
+      if (!order.locationUpdatedAt) updated = "At your address";
+    } else if (order.status === "en_route") {
+      if (estimate) {
+        distance = estimate.distanceLabel;
+        eta = estimate.etaLabel;
+        caption = "Your vendor is on the way. The marker and ETA refresh live as they travel.";
+      } else if (vendorPos) {
+        distance = "Near you";
+        eta = "Arriving";
+        caption = "Your vendor is on the way to your address.";
+      } else {
+        caption = "Your vendor has started navigation. The live map appears once their location connects.";
+        updated = "Locating vendor…";
+      }
+    } else if (vendorPos) {
+      if (estimate) {
+        distance = estimate.distanceLabel;
+        eta = estimate.etaLabel;
+        caption = "Vendor accepted your pickup and is sharing their live location.";
+      } else {
+        distance = "Near you";
+        eta = "Preparing";
+        caption = "Vendor accepted your pickup. Live location connected — navigation starts soon.";
+      }
+    } else {
+      caption = "Vendor accepted your pickup. The live map appears the moment they share location.";
+      updated = "Waiting for vendor to go live";
+    }
+
+    return { distance, eta, caption, updated };
+  }
+
+  function liveBlock(order) {
+    if (!order.vendorId || !["accepted", "en_route", "arrived"].includes(order.status)) return "";
+    const safeId = window.SU.escapeHtml(order.id);
+    const vendor = order.vendorBusinessName || order.vendorName || "Assigned vendor";
+    const stats = liveStats(order);
+    return `
+      <div class="live-track" data-live-track="${safeId}">
+        <div class="live-track-head">
+          <span class="live-pill"><span class="live-dot" aria-hidden="true"></span> Live location</span>
+          <span class="live-updated" data-live-updated>${window.SU.escapeHtml(stats.updated)}</span>
+        </div>
+        <div class="live-map" id="liveMap-${safeId}" data-live-map role="region" aria-label="Live map showing ${window.SU.escapeHtml(vendor)} and your pickup address"></div>
+        <div class="live-metrics">
+          <div>
+            <span>Distance to you</span>
+            <strong data-live-distance>${window.SU.escapeHtml(stats.distance)}</strong>
+          </div>
+          <div>
+            <span>ETA</span>
+            <strong data-live-eta>${window.SU.escapeHtml(stats.eta)}</strong>
+          </div>
+          <div>
+            <span>Vendor</span>
+            <strong>${window.SU.escapeHtml(vendor)}</strong>
+          </div>
+        </div>
+        <p class="live-caption" data-live-caption>${window.SU.escapeHtml(stats.caption)}</p>
+      </div>`;
   }
 
   function statusBadge(status) {
@@ -170,6 +250,7 @@
           </div>
           ${timeline}
         </dl>
+        ${liveBlock(order)}
         <div class="order-card-foot">
           <div class="order-amount">
             <span>${history && order.status === "completed" ? "Amount received" : "Estimated payout"}</span>
@@ -179,6 +260,143 @@
         </div>
         ${reviewBlock(order)}
       </article>`;
+  }
+
+  function disposeLiveMaps() {
+    for (const [orderId, entry] of liveMaps) {
+      if (entry.container?.isConnected) continue;
+      try {
+        entry.map.remove();
+      } catch (error) {
+        /* Map already detached. */
+      }
+      liveMaps.delete(orderId);
+    }
+  }
+
+  function paintLiveCard(order) {
+    const card = document.querySelector(`[data-live-track="${CSS.escape(order.id)}"]`);
+    if (!card) return;
+    const stats = liveStats(order);
+    const set = (selector, value) => {
+      const node = card.querySelector(selector);
+      if (node) node.textContent = value;
+    };
+    set("[data-live-distance]", stats.distance);
+    set("[data-live-eta]", stats.eta);
+    set("[data-live-caption]", stats.caption);
+    set("[data-live-updated]", stats.updated);
+  }
+
+  function updateLiveMap(orderId, { fit = false } = {}) {
+    const order = state.orders.find((item) => item.id === orderId);
+    const entry = liveMaps.get(orderId);
+    if (!order || !entry || typeof L === "undefined") return;
+    const pickup = window.SU.pickupCoords(order);
+    const vendorPos = window.SU.vendorCoords(order);
+    const points = [];
+
+    if (pickup) {
+      if (!entry.pickupMarker) {
+        entry.pickupMarker = L.circleMarker([pickup.lat, pickup.lng], {
+          radius: 8,
+          color: "#1c1917",
+          weight: 2,
+          fillColor: "#32d96c",
+          fillOpacity: 0.95,
+        })
+          .addTo(entry.map)
+          .bindTooltip("Your pickup address", { direction: "top", offset: [0, -6] });
+      } else {
+        entry.pickupMarker.setLatLng([pickup.lat, pickup.lng]).addTo(entry.map);
+      }
+      points.push([pickup.lat, pickup.lng]);
+    }
+
+    if (vendorPos) {
+      const label = order.vendorBusinessName || order.vendorName || "Vendor";
+      if (!entry.vendorMarker) {
+        const vendorIcon = L.icon({
+          iconUrl: window.SU.assetUrl("images/vendor-marker.svg"),
+          iconSize: [38, 38],
+          iconAnchor: [19, 38],
+          popupAnchor: [0, -34],
+        });
+        entry.vendorMarker = L.marker([vendorPos.lat, vendorPos.lng], {
+          icon: vendorIcon,
+          title: "Vendor live location",
+          zIndexOffset: 500,
+        }).addTo(entry.map);
+      } else {
+        entry.vendorMarker.setLatLng([vendorPos.lat, vendorPos.lng]).addTo(entry.map);
+      }
+      entry.vendorMarker.bindPopup(
+        `<strong>${window.SU.escapeHtml(label)}</strong><br>${
+          order.status === "arrived" ? "At your address" : "Live location"
+        }`
+      );
+      points.push([vendorPos.lat, vendorPos.lng]);
+    }
+
+    if (vendorPos && pickup) entry.line.setLatLngs([[vendorPos.lat, vendorPos.lng], [pickup.lat, pickup.lng]]);
+    else entry.line.setLatLngs([]);
+
+    if (points.length) {
+      const bounds = L.latLngBounds(points).pad(0.35);
+      if (fit || !entry.map.getBounds().contains(bounds)) {
+        entry.map.fitBounds(bounds, { maxZoom: 16, animate: false });
+      }
+    }
+    entry.map.invalidateSize();
+  }
+
+  function setupLiveMaps() {
+    if (state.tab !== "active") return;
+    disposeLiveMaps();
+    if (typeof L === "undefined") return;
+    const active = state.orders.filter(
+      (order) =>
+        !isHistory(order) && order.vendorId && ["accepted", "en_route", "arrived"].includes(order.status)
+    );
+    for (const order of active) {
+      const container = document.getElementById(`liveMap-${order.id}`);
+      if (!container) continue;
+      if (liveMaps.has(order.id)) {
+        updateLiveMap(order.id);
+        continue;
+      }
+      const map = L.map(container, {
+        zoomControl: false,
+        scrollWheelZoom: false,
+        attributionControl: true,
+      });
+      map.attributionControl.setPrefix(false);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap",
+      }).addTo(map);
+      const line = L.polyline([], {
+        color: "#1fc45f",
+        weight: 4,
+        opacity: 0.85,
+        dashArray: "8 10",
+        lineCap: "round",
+      }).addTo(map);
+      liveMaps.set(order.id, { map, line, vendorMarker: null, pickupMarker: null, container, orderId: order.id });
+      updateLiveMap(order.id, { fit: true });
+    }
+  }
+
+  function applyLiveLocation(orderId, lat, lng, updatedAt) {
+    const order = state.orders.find((item) => item.id === orderId);
+    if (!order || !["accepted", "en_route", "arrived"].includes(order.status)) return;
+    const coords = window.SU.validCoords(lat, lng);
+    if (!coords) return;
+    order.vendorLat = coords.lat;
+    order.vendorLng = coords.lng;
+    order.locationUpdatedAt = updatedAt || new Date().toISOString();
+    paintLiveCard(order);
+    updateLiveMap(orderId);
   }
 
   function render() {
@@ -206,6 +424,7 @@
     setText("statReceived", Math.round(received).toLocaleString("en-IN"));
     setText("activeCount", String(active.length));
     setText("historyCount", String(history.length));
+    setupLiveMaps();
   }
 
   function showTab(tabName, { updateUrl = true } = {}) {
@@ -220,6 +439,18 @@
     const historyPanel = document.getElementById("historyPanel");
     if (activePanel) activePanel.hidden = tabName !== "active";
     if (historyPanel) historyPanel.hidden = tabName !== "history";
+    if (tabName === "active") {
+      setupLiveMaps();
+      window.setTimeout(() => {
+        for (const entry of liveMaps.values()) {
+          try {
+            entry.map.invalidateSize();
+          } catch (error) {
+            /* Map already detached. */
+          }
+        }
+      }, 80);
+    }
     if (updateUrl) {
       try {
         history.replaceState(null, "", location.pathname);
@@ -376,7 +607,11 @@
       timer = window.setTimeout(() => loadOrders({ silent: true }), 280);
     };
     window.SU.onEvent((event) => {
-      if (["order:update", "order:location"].includes(event.type)) schedule();
+      if (event.type === "order:location") {
+        applyLiveLocation(event.orderId, Number(event.lat), Number(event.lng), event.updatedAt);
+        return;
+      }
+      if (event.type === "order:update") schedule();
       if (event.type === "notification" && event.notification?.type === "order_completed") schedule();
     });
     document.addEventListener("visibilitychange", () => {

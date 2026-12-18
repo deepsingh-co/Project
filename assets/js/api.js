@@ -646,6 +646,84 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Geo + navigation helpers                                            */
+  /* ------------------------------------------------------------------ */
+
+  function validCoords(lat, lng) {
+    if (lat === null || lat === undefined || lng === null || lng === undefined) return null;
+    const a = Number(lat);
+    const b = Number(lng);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    if (Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+    if (a === 0 && b === 0) return null;
+    return { lat: a, lng: b };
+  }
+
+  function pickupCoords(order) {
+    return validCoords(order?.pickupLat, order?.pickupLng);
+  }
+
+  function vendorCoords(order) {
+    return validCoords(order?.vendorLat, order?.vendorLng);
+  }
+
+  function geoDistanceKm(from, to) {
+    const a = validCoords(from?.lat, from?.lng);
+    const b = validCoords(to?.lat, to?.lng);
+    if (!a || !b) return null;
+    const R = 6371;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  function formatDistance(km) {
+    const value = Number(km);
+    if (!Number.isFinite(value) || value < 0) return "—";
+    if (value < 0.05) return "At the door";
+    if (value < 1) return `${Math.max(50, Math.round((value * 1000) / 50) * 50)} m`;
+    return `${value.toFixed(value < 10 ? 1 : 0)} km`;
+  }
+
+  function formatEta(minutes) {
+    const value = Math.round(Number(minutes));
+    if (!Number.isFinite(value) || value < 0) return "—";
+    if (value < 1) return "Under a minute";
+    if (value < 60) return `${Math.max(1, value)} min`;
+    const hours = Math.floor(value / 60);
+    const rest = value % 60;
+    return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+  }
+
+  /* Straight-line distance × 1.32 road factor at an urban average speed. */
+  function routeEstimate(from, to) {
+    const direct = geoDistanceKm(from, to);
+    if (direct === null) return null;
+    const km = direct * 1.32;
+    const speedKmh = km < 1.5 ? 18 : km < 6 ? 22 : 26;
+    const minutes = Math.max(1, Math.round((km / speedKmh) * 60));
+    return { km, minutes, distanceLabel: formatDistance(km), etaLabel: formatEta(minutes) };
+  }
+
+  /* Turn-by-turn handoff: Google Maps uses the device's position when origin is omitted. */
+  function navigationUrl(destination, { origin = null } = {}) {
+    const dest = typeof destination === "string" ? { address: destination } : destination || {};
+    const coords = validCoords(dest.lat, dest.lng);
+    const from = origin ? validCoords(origin.lat, origin.lng) : null;
+    const query = [];
+    if (from) query.push(`origin=${from.lat.toFixed(6)},${from.lng.toFixed(6)}`);
+    if (coords) query.push(`destination=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`);
+    else if (String(dest.address || "").trim()) {
+      query.push(`destination=${encodeURIComponent(String(dest.address).trim())}`);
+    } else return "";
+    query.push("travelmode=driving", "dir_action=navigate");
+    return `https://www.google.com/maps/dir/?api=1&${query.join("&")}`;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Skeleton + export                                                   */
   /* ------------------------------------------------------------------ */
 
@@ -683,6 +761,14 @@
     formatDate,
     formatDateTime,
     timeAgo,
+    validCoords,
+    pickupCoords,
+    vendorCoords,
+    geoDistanceKm,
+    formatDistance,
+    formatEta,
+    routeEstimate,
+    navigationUrl,
     statusMeta,
     paymentMeta,
     itemsWeight,

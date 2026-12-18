@@ -628,6 +628,9 @@ body {
 /* ---------- Map ---------- */
 
 .map-frame {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1411,6 +1414,29 @@ body {
 .rating-w-95 { width: 95%; }
 .rating-w-100 { width: 100%; }
 
+/* ---------- Live indicator dot ---------- */
+
+.live-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green-deep);
+  box-shadow: 0 0 0 3px rgba(50, 217, 108, 0.22);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(50, 217, 108, 0.26);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(50, 217, 108, 0.08);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-header-inner {
     backdrop-filter: none;
@@ -1418,6 +1444,10 @@ body {
 
   .orders-grid > *,
   .history-grid > * {
+    animation: none;
+  }
+
+  .live-dot {
     animation: none;
   }
 }
